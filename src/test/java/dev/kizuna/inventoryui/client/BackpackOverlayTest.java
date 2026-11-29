@@ -1,0 +1,212 @@
+package dev.kizuna.inventoryui.client;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import dev.kizuna.inventoryui.registry.FrameworkCatalog;
+import dev.kizuna.inventoryui.window.UiWindowDefinition;
+import dev.kizuna.inventoryui.window.UiWindowManager.Rect;
+import dev.kizuna.inventoryui.window.UiWindowManager.WindowState;
+import dev.kizuna.inventoryui.workspace.IconStyle;
+import dev.kizuna.inventoryui.workspace.UiVersion;
+import io.wispforest.owo.ui.core.UIComponent;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.resources.Identifier;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.glfw.GLFW;
+
+/** 新版叠在背包上的一层：入口列、切换按钮、窗口和背包之间谁接输入，Esc 关窗的先后。 */
+class BackpackOverlayTest implements ClientModule, CompactProvider {
+    private static final int WIDTH = 427;
+    private static final int HEIGHT = 240;
+    private static final String BODY = "fixture:body";
+    private static final String BREATH = "fixture:breath";
+    private static final String LOCKED = "fixture:locked";
+    private static final int BODY_ORDER = 10;
+    private static final int BREATH_ORDER = 40;
+    private static final int LOCKED_ORDER = 20;
+    private static final int RAIL_CELL_LEFT = 4;
+    private static final int RAIL_FIRST_TOP = 8;
+    private static final int RAIL_CELL = 20;
+    private static final Rect EMPTY_SPOT = new Rect(300, 120, 1, 1);
+    private static final int COMPACT_WIDTH = 36;
+    private static final int COMPACT_HEIGHT = 12;
+    private final ClientRuntime runtime = new ClientRuntime(List.of(this));
+    private final Screen backpack = backpack();
+    private final ModernBackpackOverlay overlay = modernOverlay();
+
+    private ModernBackpackOverlay modernOverlay() {
+        // 缺省是旧版；这里验的是新版那一层。
+        runtime.uiVersion(UiVersion.MODERN);
+        var created = (ModernBackpackOverlay) runtime.backpackOverlay(backpack);
+        created.init(WIDTH, HEIGHT);
+        return created;
+    }
+
+    @Override
+    public FrameworkCatalog.Module definition() {
+        return FrameworkCatalog.Module.of("fixture:module", Set.of(),
+                window(BODY), feature(BODY), window(BREATH), feature(BREATH), window(LOCKED), feature(LOCKED));
+    }
+
+    private static FrameworkCatalog.Window window(String feature) {
+        return new FrameworkCatalog.Window(new UiWindowDefinition(feature + "_window", feature, 120, 80,
+                Set.of(UiWindowDefinition.Capability.WINDOW)));
+    }
+
+    private static FrameworkCatalog.Feature feature(String id) {
+        return new FrameworkCatalog.Feature(id, id, "测试", id, id + "_window");
+    }
+
+    @Override
+    public void register(ClientBindings bindings) {
+        for (String id : List.of(BODY, BREATH, LOCKED)) {
+            bindings.window(id + "_window", BackpackOverlayTest::unused);
+        }
+        bindings.featureAccess(LOCKED, () -> false);
+        bindings.compact(LOCKED + "_window", this);
+        bindings.entry(BREATH, BREATH_ORDER, Identifier.fromNamespaceAndPath("fixture", "breath"));
+        bindings.entry(BODY, BODY_ORDER, Identifier.fromNamespaceAndPath("fixture", "body"));
+        bindings.entry(LOCKED, LOCKED_ORDER, Identifier.fromNamespaceAndPath("fixture", "locked"));
+    }
+
+    @Override
+    public List<CompactVariant> variants() {
+        return List.of(new CompactVariant("value", "fixture.compact.value", COMPACT_WIDTH, COMPACT_HEIGHT));
+    }
+
+    @Override
+    public void draw(GuiGraphicsExtractor g, WindowState state, String variant, float delta) { }
+
+    private static UIComponent unused(ClientRuntime runtime, WindowState state) {
+        throw new AssertionError("用例不建窗口内容");
+    }
+
+    @Test
+    void railStacksEntriesByOrderFromTheTopLeft() {
+        var cells = new EntryRail(runtime).cells(WIDTH, HEIGHT);
+        // 框架自己的「外观」排位 85，排在这几个模块入口后面。
+        assertEquals(List.of(BODY, LOCKED, BREATH, AppearanceItem.KEY),
+                cells.stream().map(cell -> cell.item().key()).toList());
+        for (int i = 0; i < cells.size(); i++) {
+            var expected = new Rect(RAIL_CELL_LEFT, RAIL_FIRST_TOP + i * RAIL_CELL, RAIL_CELL, RAIL_CELL);
+            assertEquals(expected, cells.get(i).bounds());
+        }
+        var toggle = BackpackSwitch.bounds(WIDTH, HEIGHT);
+        assertEquals(RAIL_CELL_LEFT, toggle.x());
+        assertTrue(cells.getLast().bounds().y() + RAIL_CELL <= toggle.y());
+    }
+
+    @Test
+    void railClickClosesAnOpenFeatureAndIgnoresLockedOnes() {
+        var body = open(BODY, new Rect(40, 40, 140, 90));
+        assertTrue(new EntryRail(runtime).open(BODY));
+        assertTrue(overlay.mouseClicked(left(cellCenterX(), cellCenterY(0)), false /* doubleClick */));
+        assertTrue(body.closed());
+        assertFalse(new EntryRail(runtime).open(BODY));
+        // 没有权限的入口点了也不开窗，点击照样被入口列接住、不落到背包上。
+        assertTrue(overlay.mouseClicked(left(cellCenterX(), cellCenterY(1)), false /* doubleClick */));
+        assertTrue(runtime.workspace().windowBar().isEmpty());
+    }
+
+    @Test
+    void windowsSitRightOfTheRailAndOnlyTheyCatchThePointer() {
+        var body = open(BODY, new Rect(0, 40, 140, 90));
+        int screenLeft = EntryRail.RESERVED_WIDTH;
+        assertTrue(overlay.blocksPointer(screenLeft + 1, 41));
+        assertFalse(overlay.blocksPointer(EMPTY_SPOT.x(), EMPTY_SPOT.y()));
+        assertFalse(overlay.mouseClicked(left(EMPTY_SPOT.x(), EMPTY_SPOT.y()), false /* doubleClick */));
+        assertTrue(overlay.mouseClicked(left(screenLeft + 1, 60), false /* doubleClick */));
+        assertFalse(body.closed());
+    }
+
+    @Test
+    void escapeClosesTopExpandedWindowsBeforeTheBackpack() {
+        var below = open(BODY, new Rect(40, 40, 140, 90));
+        var parked = open(LOCKED, new Rect(60, 60, 140, 90));
+        var top = open(BREATH, new Rect(80, 80, 140, 90));
+        assertTrue(runtime.workspace().windows().minimize(parked.key()));
+        var escape = new KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+        assertTrue(overlay.keyPressed(escape));
+        assertTrue(top.closed());
+        assertTrue(overlay.keyPressed(escape));
+        assertTrue(below.closed());
+        // 只剩收起的窗口：Esc 交还背包，由背包自己关掉。
+        assertFalse(overlay.keyPressed(escape));
+        assertFalse(parked.closed());
+    }
+
+    @Test
+    void switchButtonFlipsVersionAtTheSamePlace() {
+        var toggle = BackpackSwitch.bounds(WIDTH, HEIGHT);
+        assertTrue(overlay.blocksPointer(toggle.x() + 1, toggle.y() + 1));
+        var click = left(toggle.x() + toggle.width() / 2.0, toggle.y() + toggle.height() / 2.0);
+        assertTrue(overlay.mouseClicked(click, false /* doubleClick */));
+        assertEquals(UiVersion.CLASSIC, runtime.uiVersion());
+        assertEquals(UiVersion.MODERN, BackpackSwitch.target(UiVersion.CLASSIC));
+        assertEquals(toggle, BackpackSwitch.bounds(WIDTH, HEIGHT));
+    }
+
+    @Test
+    void withoutEntriesOnlyTheAppearanceCellRemains() {
+        // 没有任何模块登记入口（只装了背包类附属）时，入口列只剩「外观」一格，第二格的位置不挡指针。
+        var bare = new ClientRuntime(List.of());
+        bare.uiVersion(UiVersion.MODERN);
+        var empty = (ModernBackpackOverlay) bare.backpackOverlay(backpack);
+        empty.init(WIDTH, HEIGHT);
+        var cells = new EntryRail(bare).cells(WIDTH, HEIGHT);
+        assertEquals(List.of(AppearanceItem.KEY), cells.stream().map(cell -> cell.item().key()).toList());
+        assertTrue(empty.blocksPointer(cellCenterX(), cellCenterY(0)));
+        assertFalse(empty.blocksPointer(cellCenterX(), cellCenterY(1)));
+        var toggle = BackpackSwitch.bounds(WIDTH, HEIGHT);
+        assertTrue(empty.blocksPointer(toggle.x() + 1, toggle.y() + 1));
+    }
+
+    @Test
+    void appearanceCellOpensTheAppearanceMenu() {
+        // 点「外观」弹出图标风格、主题、动画和恢复布局；选一种图标风格就换过去，菜单随即收起。
+        var cell = overlay.entryBounds(AppearanceItem.KEY).orElseThrow();
+        assertTrue(overlay.mouseClicked(left(cell.x() + 1, cell.y() + 1), false /* doubleClick */));
+        var menu = runtime.contextMenu();
+        assertTrue(menu.isOpen());
+        for (String id : List.of(AppearanceMenu.ICONS_PREFIX + "item", AppearanceMenu.THEME_PREFIX + "kiui:glass",
+                AppearanceMenu.MOTION, AppearanceMenu.RESET)) {
+            assertTrue(menu.row(id, WIDTH, HEIGHT).isPresent(), id);
+        }
+        var ink = menu.row(AppearanceMenu.ICONS_PREFIX + IconStyle.INK.id(), WIDTH, HEIGHT).orElseThrow();
+        assertTrue(overlay.mouseClicked(left(ink.left() + 1, ink.top() + 1), false /* doubleClick */));
+        assertEquals(IconStyle.INK, runtime.iconStyle());
+        assertFalse(menu.isOpen());
+    }
+
+    private WindowState open(String feature, Rect bounds) {
+        var windows = runtime.workspace().windows();
+        var definition = runtime.catalog().windows().get(feature + "_window").definition();
+        return windows.openOrFocus(definition, windows.key(definition.windowType(), "singleton"), bounds);
+    }
+
+    private static double cellCenterX() {
+        return RAIL_CELL_LEFT + RAIL_CELL / 2.0;
+    }
+
+    private static double cellCenterY(int index) {
+        return RAIL_FIRST_TOP + index * RAIL_CELL + RAIL_CELL / 2.0;
+    }
+
+    private static MouseButtonEvent left(double x, double y) {
+        return new MouseButtonEvent(x, y, new MouseButtonInfo(GLFW.GLFW_MOUSE_BUTTON_LEFT, 0));
+    }
+
+    private static Screen backpack() {
+        // 输入和布局不访问字体或客户端；无需 OpenGL 上下文。
+        var screen = new Screen(null, null, null) {};
+        screen.width = WIDTH;
+        screen.height = HEIGHT;
+        return screen;
+    }
+}

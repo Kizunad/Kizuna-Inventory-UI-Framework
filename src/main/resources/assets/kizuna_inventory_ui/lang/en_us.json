@@ -16,6 +16,8 @@
   "kizuna_inventory_ui.workspace.requires_object": "Open this window from its item or container.",
   "kizuna_inventory_ui.workspace.reset": "Reset window layout",
   "kizuna_inventory_ui.workspace.classic": "Switch to classic interface",
+  "kizuna_inventory_ui.backpack.to_classic": "Switch to classic interface",
+  "kizuna_inventory_ui.backpack.to_modern": "Switch to new interface",
   "kizuna_inventory_ui.workspace.motion_on": "Window animations: on",
   "kizuna_inventory_ui.workspace.motion_off": "Window animations: off",
   "kizuna_inventory_ui.workspace.theme": "Theme: %s",

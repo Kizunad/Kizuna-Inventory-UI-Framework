@@ -23,12 +23,14 @@ import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.locale.Language;
 
 /** 新版界面：琉璃外框，登记了摘要的窗口可以收成小窗并锁到游戏画面。布局存在偏好的 modern 一项里。 */
 final class ModernEdition extends UiEdition {
     final CompactWindows compact;
     final Map<String, Function<WindowState, List<ItemAction>>> windowMenus = new LinkedHashMap<>();
+    final Map<String, EntryIcon> entries = new LinkedHashMap<>();
     private final Set<String> migratedPins = new LinkedHashSet<>();
     private IconStyle icons = IconStyle.DEFAULT;
     private Snapshot loaded = Snapshot.empty();
@@ -80,6 +82,30 @@ final class ModernEdition extends UiEdition {
     @Override
     Screen workspaceScreen() {
         return new ModernWorkspaceScreen(runtime);
+    }
+
+    @Override
+    BackpackOverlay backpackOverlay(Screen backpack) {
+        return new ModernBackpackOverlay(runtime, backpack);
+    }
+
+    @Override
+    void openFromHotkey(Minecraft client) {
+        // 和原版 E 键同一条路：服务器管背包的坐骑等情形发请求，否则直接开背包（创造模式由背包换成创造页）。
+        if (client.gameMode.isServerControlledInventory()) {
+            client.player.sendOpenInventory();
+            return;
+        }
+        client.getTutorial().onOpenInventory();
+        client.gui.setScreen(new InventoryScreen(client.player));
+    }
+
+    /** 入口列从上往下的各项：模块登记的入口加上框架自己的「外观」。 */
+    List<RailItem> rail() {
+        var items = new ArrayList<RailItem>(entries.values());
+        items.add(AppearanceItem.INSTANCE);
+        items.sort(RailItem.RAIL_ORDER);
+        return items;
     }
 
     @Override

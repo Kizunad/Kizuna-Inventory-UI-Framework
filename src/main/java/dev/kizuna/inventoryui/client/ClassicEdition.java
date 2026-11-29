@@ -43,6 +43,16 @@ final class ClassicEdition extends UiEdition {
     }
 
     @Override
+    BackpackOverlay backpackOverlay(Screen backpack) {
+        return new ClassicBackpackOverlay(runtime, backpack);
+    }
+
+    @Override
+    void openFromHotkey(Minecraft client) {
+        client.gui.setScreen(workspaceScreen());
+    }
+
+    @Override
     boolean ownsScreen(Screen screen) {
         return screen instanceof WorkspaceScreen;
     }

@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 
 /** 一次性、按模块隔离的渲染注册。初始化结束后拒绝继续修改。 */
 public final class ClientBindings {
@@ -34,6 +35,20 @@ public final class ClientBindings {
     final Map<String, CompactSlot> summarySlots = new LinkedHashMap<>();
     final Map<String, RestoreBinding> observers = new LinkedHashMap<>();
     final Map<String, Function<UiWindowManager.WindowState, List<ItemAction>>> windowMenus = new LinkedHashMap<>();
+    final Map<String, EntryIcon> entries = new LinkedHashMap<>();
+
+    /**
+     * 新版 E 背包左侧入口列里的一项：order 小的排在上面，同号按功能 ID；点一下开或关这个功能的窗口。
+     * 图标按「图标风格 + 图标 ID」取图，ID 的命名空间是出图的模块（见 {@link ClientRuntime#icon}）。
+     * 旧版界面没有入口列，不读这项。
+     */
+    public void entry(String featureId, int order, Identifier icon) {
+        if (order < 0) {
+            throw new IllegalArgumentException("negative entry order: " + featureId);
+        }
+        add(featureId, FrameworkCatalog.Feature.class, entries,
+                new EntryIcon(featureId, order, Objects.requireNonNull(icon)));
+    }
 
     /** 新版展开窗的右键菜单：在窗口里按右键时现取一遍动作，空表不弹；登记后右键不再交给窗口内容。 */
     public void windowMenu(String windowType, Function<UiWindowManager.WindowState, List<ItemAction>> actions) {
@@ -134,6 +149,7 @@ public final class ClientBindings {
             inherit(classic.huds, huds, id);
             inherit(classic.slotBarHuds, slotBarHuds, id);
             inherit(classic.bars, bars, id);
+            inherit(classic.entries, entries, id);
         }
     }
 

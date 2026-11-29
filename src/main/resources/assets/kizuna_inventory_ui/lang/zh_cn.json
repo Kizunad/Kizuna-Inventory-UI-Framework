@@ -16,6 +16,8 @@
   "kizuna_inventory_ui.workspace.requires_object": "请从对应的物品或容器打开此窗口。",
   "kizuna_inventory_ui.workspace.reset": "恢复窗口布局",
   "kizuna_inventory_ui.workspace.classic": "切换到旧版界面",
+  "kizuna_inventory_ui.backpack.to_classic": "切换到旧版界面",
+  "kizuna_inventory_ui.backpack.to_modern": "切换到新版界面",
   "kizuna_inventory_ui.workspace.motion_on": "窗口动画：开启",
   "kizuna_inventory_ui.workspace.motion_off": "窗口动画：关闭",
   "kizuna_inventory_ui.workspace.theme": "主题：%s",

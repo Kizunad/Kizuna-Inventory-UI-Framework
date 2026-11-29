@@ -25,7 +25,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** 工作台外壳：目录与外观是明确入口，业务窗口由注册目录生成。 */
-public final class WorkspaceScreen extends Screen implements VanillaHudHidden {
+public class WorkspaceScreen extends Screen implements VanillaHudHidden {
     // 菜单尺寸均为逻辑像素；坐标由尺寸和间距推导，不在绘制及输入中重复填写偏移。
     private static final int TOOLBAR_PADDING = 4;
     private static final int FEATURE_BUTTON_WIDTH = 44;
@@ -476,11 +476,7 @@ public final class WorkspaceScreen extends Screen implements VanillaHudHidden {
             updateViewport();
             rebuildControls();
         }
-        context.fill(0, 0, width, height, runtime.color(BACKGROUND));
-        runtime.renderBackground(context, width, height);
-        if (runtime.background() != null) {
-            context.fill(0, 0, width, height, runtime.color(BACKGROUND_OVERLAY));
-        }
+        extractBackdrop(context);
         var states = runtime.workspace().windowBar();
         layoutMinimizedWindows(states);
         layer.extractWindows(context, mouseX, mouseY, delta);
@@ -534,6 +530,47 @@ public final class WorkspaceScreen extends Screen implements VanillaHudHidden {
                     height - bottomBarHeight - NOTICE_BOTTOM_GAP,
                     runtime.color(ACCENT));
         }
+    }
+
+    /** 整屏界面先铺主题底色和背景图；叠在背包上的子类底下已有背包和世界，不铺。 */
+    void extractBackdrop(GuiGraphicsExtractor context) {
+        context.fill(0, 0, width, height, runtime.color(BACKGROUND));
+        runtime.renderBackground(context, width, height);
+        if (runtime.background() != null) {
+            context.fill(0, 0, width, height, runtime.color(BACKGROUND_OVERLAY));
+        }
+    }
+
+    /**
+     * 这一点是否落在工作台自己画的东西上：顶栏按钮、菜单和尺寸面板的底板与控件、HUD 预览、底栏卡片。
+     * 叠在背包上时据此决定输入给工作台还是给背包；整屏打开时不用。
+     */
+    boolean coversPointer(double x, double y) {
+        if (getChildAt(x, y).isPresent()) {
+            return true;
+        }
+        if (panel != Panel.NONE) {
+            int menuWidth = Math.min(width - 2 * TOOLBAR_PADDING, MENU_WIDTH);
+            int menuHeight = menuBottom - TOOLBAR_HEIGHT;
+            var menu = new UiWindowManager.Rect(TOOLBAR_PADDING, TOOLBAR_HEIGHT, menuWidth, menuHeight);
+            if (menu.contains(x, y)) {
+                return true;
+            }
+        }
+        var sizePanel = new UiWindowManager.Rect(
+                TOOLBAR_PADDING, TOOLBAR_HEIGHT, MENU_WIDTH - TOOLBAR_PADDING, SIZE_PANEL_HEIGHT - TOOLBAR_HEIGHT);
+        if (sizeTarget != null && sizePanel.contains(x, y)) {
+            return true;
+        }
+        if (panel == Panel.HUD) {
+            for (var hud : runtime.catalog().huds().values()) {
+                if (runtime.hudLayout().placement(hud.id()).visible()
+                        && runtime.hudLayout().bounds(hud.id(), width, height).contains(x, y)) {
+                    return true;
+                }
+            }
+        }
+        return anchors.values().stream().anyMatch(card -> card.contains(x, y));
     }
 
     private int minimizedWidth(UiWindowManager.WindowState state) {

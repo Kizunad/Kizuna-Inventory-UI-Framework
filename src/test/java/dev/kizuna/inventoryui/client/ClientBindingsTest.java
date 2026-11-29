@@ -3,6 +3,8 @@ package dev.kizuna.inventoryui.client;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.kizuna.inventoryui.registry.FrameworkCatalog;
+import dev.kizuna.inventoryui.window.UiWindowDefinition;
+import net.minecraft.resources.Identifier;
 
 import org.junit.jupiter.api.Test;
 
@@ -53,5 +55,21 @@ class ClientBindingsTest {
                         bindings.slotBar(
                                 "example:quick",
                                 slot -> new ClientBindings.SlotContent("three", () -> {})));
+    }
+
+    @Test
+    void entryIconsBindOnlyOwnFeaturesWithNonNegativeOrder() {
+        // 入口列只收本模块声明过的功能；排位小于零是登记写错了，启动时就报。
+        var window = new UiWindowDefinition("example:window", "example:window", 40, 40,
+                Set.of(UiWindowDefinition.Capability.WINDOW));
+        var bindings = new ClientBindings(FrameworkCatalog.Module.of("example:module", Set.of(),
+                new FrameworkCatalog.Window(window),
+                new FrameworkCatalog.Feature("example:open", "打开", "测试", "example:icon", "example:window")));
+        var icon = Identifier.fromNamespaceAndPath("example", "open");
+        assertThrows(IllegalArgumentException.class, () -> bindings.entry("other:open", 0, icon));
+        assertThrows(IllegalArgumentException.class, () -> bindings.entry("example:open", -1, icon));
+        bindings.entry("example:open", 0, icon);
+        assertThrows(IllegalArgumentException.class, () -> bindings.entry("example:open", 1, icon));
+        assertEquals(new EntryIcon("example:open", 0, icon), bindings.entries.get("example:open"));
     }
 }

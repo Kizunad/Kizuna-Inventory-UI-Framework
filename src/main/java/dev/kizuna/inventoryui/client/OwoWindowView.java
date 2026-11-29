@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.UIComponent;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 
@@ -89,6 +90,12 @@ final class OwoWindowView implements AutoCloseable {
             return true;
         }
         return content instanceof WindowInputHandler handler && handler.keyPressed(event);
+    }
+
+    /** 窗口里有输入框拿着焦点、正在打字。 */
+    boolean typing() {
+        var focus = adapter.rootComponent.focusHandler();
+        return focus != null && focus.focused() instanceof EditBox box && box.canConsumeInput();
     }
 
     void keyReleased(KeyEvent event) {

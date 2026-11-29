@@ -24,7 +24,7 @@ import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import org.lwjgl.glfw.GLFW;
 
-/** 框架入口只负责加载、工作台快捷键、HUD 绘制及连接生命周期。 */
+/** 框架入口只负责加载、工作台快捷键、背包上的窗口层、HUD 绘制及连接生命周期。 */
 public final class InventoryUiClient implements ClientModInitializer {
     private static ClientRuntime runtime;
     private ClientPacketListener workspaceConnection;
@@ -113,6 +113,7 @@ public final class InventoryUiClient implements ClientModInitializer {
         UiVersionCommand.register(runtime);
         IconStyleCommand.register(runtime);
         StatusBlockers.register(screen -> runtime.layer(screen).map(WindowLayer::blockedAreas).orElseGet(List::of));
+        BackpackWindows.install(runtime);
         StatusBlockers.registerHud((guiWidth, guiHeight) -> runtime.hudBlockedAreas());
         HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("kizuna_inventory_ui", "compact_layout"),
                 (graphics, delta) -> runtime.beginHudFrame(graphics.guiWidth(), graphics.guiHeight()));
@@ -127,7 +128,7 @@ public final class InventoryUiClient implements ClientModInitializer {
                     // 消费按键队列但只在游戏内空闲界面打开，避免按键穿透到聊天或其他屏幕。
                     while (key.consumeClick()) {
                         if (client.player != null && client.gui.screen() == null) {
-                            runtime.openWorkspace();
+                            runtime.openFromHotkey();
                         }
                     }
                     runtime.updateHost(client);

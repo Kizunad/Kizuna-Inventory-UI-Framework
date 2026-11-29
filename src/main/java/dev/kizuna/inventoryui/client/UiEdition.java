@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -39,6 +40,12 @@ abstract class UiEdition {
     abstract WindowLayer layer(Screen host, Rect viewport);
 
     abstract Screen workspaceScreen();
+
+    /** 这一版叠在 E 背包上的那一层（窗口、入口、切换按钮）。 */
+    abstract BackpackOverlay backpackOverlay(Screen backpack);
+
+    /** 玩家按了工作台快捷键（默认 I）：旧版开整屏工作台，新版开 E 背包，开着的窗口照旧摆出来。 */
+    abstract void openFromHotkey(Minecraft client);
 
     /** 这块屏幕是不是这一版自己的整屏界面；切换版本时据此决定要不要换成另一版的整屏界面。 */
     abstract boolean ownsScreen(Screen screen);

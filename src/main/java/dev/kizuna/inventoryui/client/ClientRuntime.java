@@ -72,23 +72,46 @@ public final class ClientRuntime {
     private LocalBackgrounds localBackgrounds;
     private WindowLayer activeLayer;
     private Screen activeHost;
+    private Screen embeddedShell;
+    private Screen embeddedOwner;
 
     /** 在宿主完成布局后绑定；同一屏幕 resize 只更新视口。 */
     public WindowLayer attach(Screen host, UiWindowManager.Rect viewport) {
         Objects.requireNonNull(host);
         Objects.requireNonNull(viewport);
-        if (host != activeHost) {
+        // 叠在背包上的旧版工作台以背包的名义挂：活动宿主、状态图标让位和开窗聚焦都认真正显示着的背包。
+        Screen shown = host;
+        if (host == embeddedShell) {
+            shown = embeddedOwner;
+        }
+        if (shown != activeHost) {
             // 切屏只撤销输入绑定，窗口和业务订阅留在本连接。
             if (activeLayer != null) {
                 activeLayer.detach();
             }
             activeLayer = edition.layer(host, viewport);
-            activeHost = host;
+            activeHost = shown;
         } else {
             activeLayer.viewport(viewport);
         }
         edition.viewport(viewport);
         return activeLayer;
+    }
+
+    /** 旧版工作台要叠在背包上画：它随后挂窗口层时记在背包名下。 */
+    void embed(Screen shell, Screen owner) {
+        embeddedShell = Objects.requireNonNull(shell);
+        embeddedOwner = Objects.requireNonNull(owner);
+    }
+
+    /** 当前界面版本叠在 E 背包上的那一层。 */
+    BackpackOverlay backpackOverlay(Screen backpack) {
+        return edition.backpackOverlay(backpack);
+    }
+
+    /** 玩家按了工作台快捷键（默认 I）：旧版开整屏工作台，新版开 E 背包，开着的窗口照旧摆出来。 */
+    public void openFromHotkey() {
+        edition.openFromHotkey(Minecraft.getInstance());
     }
 
     public Optional<WindowLayer> layer(Screen host) {
@@ -100,6 +123,10 @@ public final class ClientRuntime {
 
     void unbind(WindowLayer layer) {
         if (layer == activeLayer) {
+            if (activeHost == embeddedOwner) {
+                embeddedShell = null;
+                embeddedOwner = null;
+            }
             activeLayer = null;
             activeHost = null;
             savePreferences();
@@ -319,6 +346,7 @@ public final class ClientRuntime {
             modern.compact.slots.putAll(bindings.summarySlots);
             modern.compact.bindings.putAll(bindings.observers);
             modern.windowMenus.putAll(bindings.windowMenus);
+            modern.entries.putAll(bindings.entries);
         }
         modern.compact.validate();
         protocol =

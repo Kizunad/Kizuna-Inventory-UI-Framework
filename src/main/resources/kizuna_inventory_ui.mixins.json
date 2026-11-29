@@ -3,6 +3,7 @@
   "package": "dev.kizuna.inventoryui.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "ContainerPointerMixin",
     "ContainerScreenAccess",
     "EffectsInInventoryMixin",
     "InGameHudMixin"

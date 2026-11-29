@@ -174,7 +174,7 @@ public final class ModernWorkspaceScreen extends Screen implements VanillaHudHid
             rows.add(new Row(label("theme", name), () -> runtime.theme(id), null, id));
         }
         for (var style : IconStyle.values()) {
-            rows.add(new Row(iconRowLabel(style), () -> chooseIcons(style)));
+            rows.add(new Row(AppearanceMenu.iconRowLabel(runtime, style), () -> chooseIcons(style)));
         }
         rows.add(new Row(label("background_default"), () -> runtime.background(null)));
         rows.add(new Row(label("backgrounds"), () -> toggle(Panel.BACKGROUNDS)));
@@ -407,14 +407,6 @@ public final class ModernWorkspaceScreen extends Screen implements VanillaHudHid
         FEATURES,
         APPEARANCE,
         BACKGROUNDS
-    }
-
-    private String iconRowLabel(IconStyle style) {
-        String key = "kizuna_inventory_ui.icons.row";
-        if (style == runtime.iconStyle()) {
-            key = "kizuna_inventory_ui.icons.row_current";
-        }
-        return Component.translatable(key, Component.translatable(style.nameKey())).getString();
     }
 
     private void chooseIcons(IconStyle style) {
