@@ -1,6 +1,7 @@
 package dev.kizuna.inventoryui.client;
 
 import dev.kizuna.inventoryui.window.UiWindowManager.Rect;
+import dev.kizuna.inventoryui.workspace.RailPosition;
 import dev.kizuna.inventoryui.workspace.UiVersion;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,8 @@ final class ModernBackpackOverlay implements BackpackOverlay {
     private final Screen backpack;
     private final EntryRail rail;
     private ModernWindowLayer layer;
+    /** 左键按在入口列上，还没松手：在哪按的、按的哪一格、那时入口列在哪、拖开了没有。 */
+    private RailPress railPress;
     private int width;
     private int height;
 
@@ -68,6 +71,12 @@ final class ModernBackpackOverlay implements BackpackOverlay {
                 || layer.blocksPointer(x, y);
     }
 
+    private record RailPress(double x, double y, EntryRail.Cell cell, RailPosition origin, boolean dragging) {
+        RailPress dragged() {
+            return new RailPress(x, y, cell, origin, true);
+        }
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         // 弹出菜单和拖动先收尾；切换按钮和入口列压在窗口上，先于窗口命中；都没点到才看窗口。
@@ -82,14 +91,18 @@ final class ModernBackpackOverlay implements BackpackOverlay {
             }
             return true;
         }
-        var cell = rail.hit(width, height, x, y);
-        if (cell != null) {
-            if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                press(cell);
-            }
-            return true;
-        }
         if (rail.covers(width, height, x, y)) {
+            // 入口列上的左键先记下来：拖开了是挪入口列，没拖开松手才算点了那一格。双击把手复位。
+            if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                if (doubleClick && rail.grip(width, height).contains(x, y)) {
+                    rail.reset();
+                    // 复位后这次松开仍归入口列（不点任何格子），不漏给背包或窗口。
+                    railPress = new RailPress(x, y, null /* cell */, rail.origin(width, height), false /* dragging */);
+                } else {
+                    railPress = new RailPress(x, y, rail.hit(width, height, x, y), rail.origin(width, height),
+                            false /* dragging */);
+                }
+            }
             return true;
         }
         return layer.mouseClicked(event, doubleClick);
@@ -128,11 +141,39 @@ final class ModernBackpackOverlay implements BackpackOverlay {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (railPress != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            double moveX = event.x() - railPress.x();
+            double moveY = event.y() - railPress.y();
+            if (!railPress.dragging()
+                    && Math.max(Math.abs(moveX), Math.abs(moveY)) > EntryRail.DRAG_SLOP) {
+                railPress = railPress.dragged();
+            }
+            if (railPress.dragging()) {
+                var origin = railPress.origin();
+                rail.drag(new RailPosition(origin.x() + (int) Math.round(moveX), origin.y() + (int) Math.round(moveY)),
+                        width, height);
+            }
+            return true;
+        }
         return layer.mouseDragged(event, dx, dy);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (railPress != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            var press = railPress;
+            railPress = null;
+            if (press.dragging()) {
+                rail.drop(width, height);
+            } else if (press.cell() != null) {
+                // 没拖开：松手时还在按下的那一格上才算点击。
+                var released = rail.hit(width, height, event.x(), event.y());
+                if (released != null && released.item().key().equals(press.cell().item().key())) {
+                    press(released);
+                }
+            }
+            return true;
+        }
         return layer.mouseReleased(event);
     }
 
@@ -172,6 +213,9 @@ final class ModernBackpackOverlay implements BackpackOverlay {
 
     @Override
     public void close() {
+        // 拖到一半关掉背包：不存半截的位置。
+        railPress = null;
+        rail.cancelDrag();
         layer.detach();
     }
 }

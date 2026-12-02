@@ -106,11 +106,11 @@ class BackpackOverlayTest implements ClientModule, CompactProvider {
     void railClickClosesAnOpenFeatureAndIgnoresLockedOnes() {
         var body = open(BODY, new Rect(40, 40, 140, 90));
         assertTrue(new EntryRail(runtime).open(BODY));
-        assertTrue(overlay.mouseClicked(left(cellCenterX(), cellCenterY(0)), false /* doubleClick */));
+        assertTrue(click(cellCenterX(), cellCenterY(0)));
         assertTrue(body.closed());
         assertFalse(new EntryRail(runtime).open(BODY));
         // 没有权限的入口点了也不开窗，点击照样被入口列接住、不落到背包上。
-        assertTrue(overlay.mouseClicked(left(cellCenterX(), cellCenterY(1)), false /* doubleClick */));
+        assertTrue(click(cellCenterX(), cellCenterY(1)));
         assertTrue(runtime.workspace().windowBar().isEmpty());
     }
 
@@ -171,7 +171,7 @@ class BackpackOverlayTest implements ClientModule, CompactProvider {
     void appearanceCellOpensTheAppearanceMenu() {
         // 点「外观」弹出图标风格、主题、动画和恢复布局；选一种图标风格就换过去，菜单随即收起。
         var cell = overlay.entryBounds(AppearanceItem.KEY).orElseThrow();
-        assertTrue(overlay.mouseClicked(left(cell.x() + 1, cell.y() + 1), false /* doubleClick */));
+        assertTrue(click(cell.x() + 1, cell.y() + 1));
         var menu = runtime.contextMenu();
         assertTrue(menu.isOpen());
         for (String id : List.of(AppearanceMenu.ICONS_PREFIX + "item", AppearanceMenu.THEME_PREFIX + "kiui:glass",
@@ -182,6 +182,112 @@ class BackpackOverlayTest implements ClientModule, CompactProvider {
         assertTrue(overlay.mouseClicked(left(ink.left() + 1, ink.top() + 1), false /* doubleClick */));
         assertEquals(IconStyle.INK, runtime.iconStyle());
         assertFalse(menu.isOpen());
+    }
+
+    @Test
+    void railClickFiresOnReleaseAndOnlyWithoutDragging() {
+        // 入口格在松手时才算点击；按下后挪了几个像素（不超过拖动阈值）照样算点击。
+        var body = open(BODY, new Rect(40, 40, 140, 90));
+        assertTrue(overlay.mouseClicked(left(cellCenterX(), cellCenterY(0)), false /* doubleClick */));
+        assertFalse(body.closed(), "按下还不算点击");
+        assertTrue(overlay.mouseDragged(left(cellCenterX() + 2, cellCenterY(0) + 1), 2, 1));
+        assertTrue(overlay.mouseReleased(left(cellCenterX() + 2, cellCenterY(0) + 1)));
+        assertTrue(body.closed());
+        assertNull(runtime.modern().railPosition(), "没拖开不改位置");
+    }
+
+    @Test
+    void draggingFromACellMovesTheRailWithoutTriggeringTheEntry() {
+        var body = open(BODY, new Rect(200, 40, 140, 90));
+        var before = new EntryRail(runtime).cells(WIDTH, HEIGHT);
+        assertTrue(overlay.mouseClicked(left(cellCenterX(), cellCenterY(0)), false /* doubleClick */));
+        assertTrue(overlay.mouseDragged(left(cellCenterX() + 30, cellCenterY(0) + 20), 30, 20));
+        assertTrue(overlay.mouseDragged(left(cellCenterX() + 60, cellCenterY(0) + 40), 30, 20));
+        assertTrue(overlay.mouseReleased(left(cellCenterX() + 60, cellCenterY(0) + 40)));
+        assertFalse(body.closed(), "拖动不能误开、误关入口");
+        var after = new EntryRail(runtime).cells(WIDTH, HEIGHT);
+        for (int i = 0; i < before.size(); i++) {
+            var from = before.get(i).bounds();
+            var to = after.get(i).bounds();
+            assertEquals(from.x() + 60, to.x());
+            assertEquals(from.y() + 40, to.y());
+        }
+        assertNotNull(runtime.modern().railPosition(), "松手就记进偏好");
+        // 原来的地方不再挡指针，新地方挡。
+        assertFalse(overlay.blocksPointer(cellCenterX(), cellCenterY(0)));
+        assertTrue(overlay.blocksPointer(cellCenterX() + 60, cellCenterY(0) + 40));
+    }
+
+    @Test
+    void gripDragsAndDoubleClickOnGripResets() {
+        var grip = new EntryRail(runtime).grip(WIDTH, HEIGHT);
+        double x = grip.x() + grip.width() / 2.0;
+        double y = grip.y() + 2;
+        assertTrue(overlay.blocksPointer(x, y));
+        assertTrue(overlay.mouseClicked(left(x, y), false /* doubleClick */));
+        assertTrue(overlay.mouseDragged(left(x + 100, y + 30), 100, 30));
+        assertTrue(overlay.mouseReleased(left(x + 100, y + 30)));
+        var moved = new EntryRail(runtime).grip(WIDTH, HEIGHT);
+        assertEquals(grip.x() + 100, moved.x());
+        assertEquals(grip.y() + 30, moved.y());
+        double mx = moved.x() + moved.width() / 2.0;
+        double my = moved.y() + 2;
+        assertTrue(overlay.mouseClicked(left(mx, my), false /* doubleClick */));
+        assertTrue(overlay.mouseReleased(left(mx, my)));
+        assertTrue(overlay.mouseClicked(left(mx, my), true /* doubleClick */));
+        assertTrue(overlay.mouseReleased(left(mx, my)));
+        assertNull(runtime.modern().railPosition());
+        assertEquals(grip, new EntryRail(runtime).grip(WIDTH, HEIGHT));
+    }
+
+    @Test
+    void railIsClampedIntoTheScreenAfterResizeOrDraggingOut() {
+        // 拖出屏幕停在边上；屏幕变小（改窗口、改 GUI 缩放）按新大小夹回来，偏好里的值不改。
+        var grip = new EntryRail(runtime).grip(WIDTH, HEIGHT);
+        double x = grip.x() + 3;
+        double y = grip.y() + 2;
+        assertTrue(overlay.mouseClicked(left(x, y), false /* doubleClick */));
+        assertTrue(overlay.mouseDragged(left(x + 2000, y + 2000), 2000, 2000));
+        assertTrue(overlay.mouseReleased(left(x + 2000, y + 2000)));
+        assertInside(WIDTH, HEIGHT);
+        int small = 200;
+        int low = 120;
+        overlay.init(small, low);
+        assertInside(small, low);
+        overlay.init(WIDTH, HEIGHT);
+        assertInside(WIDTH, HEIGHT);
+    }
+
+    @Test
+    void resetLayoutFromTheAppearanceMenuAlsoResetsTheRail() {
+        var grip = new EntryRail(runtime).grip(WIDTH, HEIGHT);
+        assertTrue(overlay.mouseClicked(left(grip.x() + 3, grip.y() + 2), false /* doubleClick */));
+        assertTrue(overlay.mouseDragged(left(grip.x() + 80, grip.y() + 50), 77, 48));
+        assertTrue(overlay.mouseReleased(left(grip.x() + 80, grip.y() + 50)));
+        assertNotNull(runtime.modern().railPosition());
+        runtime.resetWindowLayout();
+        assertNull(runtime.modern().railPosition());
+    }
+
+    private void assertInside(int width, int height) {
+        var rail = new EntryRail(runtime);
+        var grip = rail.grip(width, height);
+        assertTrue(grip.x() >= 0 && grip.y() >= 0, grip.toString());
+        assertTrue(grip.x() + grip.width() <= width, grip.toString());
+        var cells = rail.cells(width, height);
+        assertFalse(cells.isEmpty());
+        for (var cell : cells) {
+            var bounds = cell.bounds();
+            assertTrue(bounds.x() + bounds.width() <= width && bounds.y() + bounds.height() <= height,
+                    bounds + " 在 " + width + "×" + height + " 外");
+        }
+    }
+
+    /** 左键按下再在原地松开。 */
+    private boolean click(double x, double y) {
+        boolean pressed = overlay.mouseClicked(left(x, y), false /* doubleClick */);
+        boolean released = overlay.mouseReleased(left(x, y));
+        return pressed && released;
     }
 
     private WindowState open(String feature, Rect bounds) {

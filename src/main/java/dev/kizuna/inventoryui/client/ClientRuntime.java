@@ -15,6 +15,7 @@ import dev.kizuna.inventoryui.theme.BuiltinThemes;
 import dev.kizuna.inventoryui.theme.ThemeTokens;
 import dev.kizuna.inventoryui.window.UiWindowManager;
 import dev.kizuna.inventoryui.workspace.IconStyle;
+import dev.kizuna.inventoryui.workspace.RailPosition;
 import dev.kizuna.inventoryui.workspace.UiVersion;
 import dev.kizuna.inventoryui.workspace.WorkspaceController;
 import dev.kizuna.inventoryui.workspace.WorkspacePreferences;
@@ -471,6 +472,12 @@ public final class ClientRuntime {
     /** 新版界面的图标风格；旧版界面不读它。 */
     public IconStyle iconStyle() {
         return modern.icons();
+    }
+
+    /** E 背包左侧入口栏的位置；null 回到缺省位置。立即写进偏好文件。 */
+    void railPosition(RailPosition position) {
+        modern.railPosition(position);
+        savePreferences();
     }
 
     public void iconStyle(IconStyle style) {

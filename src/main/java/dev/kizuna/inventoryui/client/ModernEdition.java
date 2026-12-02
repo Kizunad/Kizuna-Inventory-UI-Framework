@@ -10,6 +10,7 @@ import dev.kizuna.inventoryui.window.UiWindowManager.Rect;
 import dev.kizuna.inventoryui.window.UiWindowManager.WindowKey;
 import dev.kizuna.inventoryui.window.UiWindowManager.WindowState;
 import dev.kizuna.inventoryui.workspace.IconStyle;
+import dev.kizuna.inventoryui.workspace.RailPosition;
 import dev.kizuna.inventoryui.workspace.UiVersion;
 import dev.kizuna.inventoryui.workspace.WorkspaceController;
 import dev.kizuna.inventoryui.workspace.WorkspacePreferences.Snapshot;
@@ -33,6 +34,8 @@ final class ModernEdition extends UiEdition {
     final Map<String, EntryIcon> entries = new LinkedHashMap<>();
     private final Set<String> migratedPins = new LinkedHashSet<>();
     private IconStyle icons = IconStyle.DEFAULT;
+    /** E 背包左侧入口栏的位置；null 是缺省位置。 */
+    private RailPosition rail;
     private Snapshot loaded = Snapshot.empty();
     private List<CompactWindows.Projection> hudFrame = List.of();
 
@@ -129,6 +132,7 @@ final class ModernEdition extends UiEdition {
         compact.placements.putAll(saved.modern().compact());
         migratedPins.addAll(saved.modern().migratedPins());
         icons = saved.modern().icons();
+        rail = saved.modern().rail();
     }
 
     @Override
@@ -138,7 +142,7 @@ final class ModernEdition extends UiEdition {
 
     @Override
     Snapshot store(Snapshot saved, Map<String, Rect> windows) {
-        return saved.withModern(new Snapshot.Modern(windows, compact.placements, migratedPins, icons));
+        return saved.withModern(new Snapshot.Modern(windows, compact.placements, migratedPins, icons, rail));
     }
 
     @Override
@@ -171,6 +175,14 @@ final class ModernEdition extends UiEdition {
 
     void icons(IconStyle style) {
         icons = style;
+    }
+
+    RailPosition railPosition() {
+        return rail;
+    }
+
+    void railPosition(RailPosition position) {
+        rail = position;
     }
 
     /** 这个窗口能不能收小和锁：登记了摘要，并且是玩家可以改布局的窗口。 */
@@ -238,7 +250,9 @@ final class ModernEdition extends UiEdition {
 
     @Override
     void resetLayout() {
+        // 外观菜单的「恢复布局」也把入口栏放回缺省位置。
         compact.resetLayout();
+        rail = null;
     }
 
     @Override

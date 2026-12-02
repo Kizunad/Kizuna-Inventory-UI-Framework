@@ -40,6 +40,26 @@ class WorkspacePreferencesTest {
     }
 
     @Test
+    void railPositionSurvivesRestartAndResetDropsIt() throws Exception {
+        // E 背包入口栏拖到的位置和界面版本放在同一份偏好里；复位（null）后不留这一项。
+        var path = directory.resolve("rail.json");
+        var store = new WorkspacePreferences(path);
+        store.load();
+        var moved = WorkspacePreferences.Snapshot.empty()
+                .withUiVersion(UiVersion.MODERN)
+                .withModern(new WorkspacePreferences.Snapshot.Modern(Map.of(), Map.of(), Set.of(), IconStyle.DEFAULT,
+                        new RailPosition(140, 37)));
+        store.save(moved);
+        var loaded = new WorkspacePreferences(path).load();
+        assertEquals(new RailPosition(140, 37), loaded.modern().rail());
+        assertEquals(UiVersion.MODERN, loaded.uiVersion());
+        store.save(moved.withModern(WorkspacePreferences.Snapshot.Modern.empty()));
+        assertNull(new WorkspacePreferences(path).load().modern().rail());
+        assertFalse(com.google.gson.JsonParser.parseString(Files.readString(path))
+                .getAsJsonObject().getAsJsonObject("modern").has("rail"));
+    }
+
+    @Test
     void originalFormatDefaultsToMotionAndNoAutomaticHudPins() throws Exception {
         var path = directory.resolve("old.json");
         Files.writeString(path, "{\"version\":1}");

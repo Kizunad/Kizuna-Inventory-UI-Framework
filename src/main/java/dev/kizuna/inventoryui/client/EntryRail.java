@@ -3,6 +3,7 @@ package dev.kizuna.inventoryui.client;
 import static dev.kizuna.inventoryui.theme.ThemeTokens.*;
 
 import dev.kizuna.inventoryui.window.UiWindowManager.Rect;
+import dev.kizuna.inventoryui.workspace.RailPosition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,11 @@ import net.minecraft.network.chat.Component;
  * 新版 E 背包左边的一列入口：每个登记了入口图标的功能一格，另有框架自己的「外观」格，从上往下排到切换按钮上沿。
  * 功能的窗口开着（展开或收成小窗）时格子亮着；指着显示名字；没有权限的功能图标变暗、点了不开。
  * 屏幕矮、格子多时行距从 20 往下收，最少收到和图标一样高；还放不下的不画。
+ *
+ * <p>整列可以拖：按住顶上的把手或任意一格，移动超过 {@link #DRAG_SLOP} 像素才算拖，松手停在哪就在哪，
+ * 位置记进界面偏好（{@code modern.rail}）。没拖开就松手才算点了那一格，拖动不会误开入口。
+ * 双击把手（或外观菜单的「恢复布局」）回到缺省位置。屏幕大小、GUI 缩放变了按当时的屏幕夹回来。
+ * 缺省位置在屏幕左上角；JEI 之类的书签也画在左边，挡住了就拖开（不依赖它们，也不去探测它们）。
  */
 final class EntryRail {
     /** 入口列底板离屏幕左边和上边的距离，GUI 像素。 */
@@ -23,6 +29,13 @@ final class EntryRail {
     /** 底板内边距；格子和切换按钮一样宽，左边和切换按钮对齐。 */
     private static final int PADDING = BackpackSwitch.LEFT - LEFT;
     private static final int CELL = BackpackSwitch.SIZE;
+    /** 底板顶上的把手条高度，GUI 像素：一排小点，按住它拖、双击它复位。 */
+    static final int GRIP = 5;
+    /** 按下后指针移动超过这么多 GUI 像素才算拖；之内松手算点击。 */
+    static final int DRAG_SLOP = 4;
+    private static final int WIDTH = CELL + PADDING * 2;
+    private static final int GRIP_DOT = 1;
+    private static final int GRIP_DOT_GAP = 3;
     private static final int ICON = 16;
     /** 新版窗口从屏幕左边这么远开始摆，不压在入口列上。 */
     static final int RESERVED_WIDTH = LEFT + CELL + PADDING * 2 + PADDING;
@@ -36,6 +49,8 @@ final class EntryRail {
     private static final String APPEARANCE_NAME = "kizuna_inventory_ui.workspace.appearance";
 
     private final ClientRuntime runtime;
+    /** 正在拖的时候底板左上角跟着指针走的位置；松手才写进偏好。 */
+    private RailPosition dragging;
 
     EntryRail(ClientRuntime runtime) {
         this.runtime = runtime;
@@ -43,11 +58,64 @@ final class EntryRail {
 
     record Cell(RailItem item, Rect bounds) {}
 
+    /** 底板左上角：拖动中的、偏好里的或缺省的，夹回当前屏幕内。 */
+    RailPosition origin(int width, int height) {
+        var wanted = dragging != null ? dragging : runtime.modern().railPosition();
+        if (wanted == null) {
+            // 缺省：把手条占上边距，格子的位置和加把手之前一样。
+            return new RailPosition(LEFT, TOP - GRIP);
+        }
+        return clamp(wanted, width, height);
+    }
+
+    /** 夹回屏幕：左右整列都在屏幕里；上下至少让整列按标准格高放得下，屏幕太矮就贴顶、格子再往下收。 */
+    RailPosition clamp(RailPosition wanted, int width, int height) {
+        int natural = GRIP + PADDING * 2 + CELL * runtime.modern().rail().size();
+        int x = Math.max(0, Math.min(wanted.x(), width - WIDTH));
+        int y = Math.max(0, Math.min(wanted.y(), height - natural));
+        return new RailPosition(x, y);
+    }
+
+    /** 拖动中：底板左上角放到这里（还没存）。 */
+    void drag(RailPosition next, int width, int height) {
+        dragging = clamp(next, width, height);
+    }
+
+    /** 拖动结束：有拖动就把位置写进偏好。 */
+    void drop(int width, int height) {
+        if (dragging != null) {
+            runtime.railPosition(clamp(dragging, width, height));
+            dragging = null;
+        }
+    }
+
+    void cancelDrag() {
+        dragging = null;
+    }
+
+    /** 回到缺省位置。 */
+    void reset() {
+        dragging = null;
+        runtime.railPosition(null);
+    }
+
+    /** 把手条：底板顶上那一条。 */
+    Rect grip(int width, int height) {
+        var origin = origin(width, height);
+        return new Rect(origin.x(), origin.y(), WIDTH, GRIP + PADDING);
+    }
+
     List<Cell> cells(int width, int height) {
-        // 行距按可用高度均分，夹在图标高度和标准格高之间；切换按钮的位置两版固定，入口列给它让路。
+        // 行距按可用高度均分，夹在图标高度和标准格高之间。切换按钮的位置两版固定：
+        // 入口列和它在同一竖条、又在它上面时给它让路，否则一直排到屏幕底。
         var items = runtime.modern().rail();
-        int first = TOP + PADDING;
-        int limit = BackpackSwitch.bounds(width, height).y() - PADDING;
+        var origin = origin(width, height);
+        int left = origin.x() + PADDING;
+        int first = origin.y() + GRIP + PADDING;
+        var toggle = BackpackSwitch.bounds(width, height);
+        boolean aboveToggle = origin.x() < toggle.x() + toggle.width() && toggle.x() < origin.x() + WIDTH
+                && origin.y() < toggle.y();
+        int limit = (aboveToggle ? toggle.y() : height) - PADDING;
         int pitch = CELL;
         if (!items.isEmpty()) {
             pitch = Math.max(ICON, Math.min(CELL, (limit - first) / items.size()));
@@ -58,17 +126,19 @@ final class EntryRail {
             if (y + pitch > limit) {
                 break;
             }
-            cells.add(new Cell(item, new Rect(LEFT + PADDING, y, CELL, pitch)));
+            cells.add(new Cell(item, new Rect(left, y, CELL, pitch)));
             y += pitch;
         }
         return cells;
     }
 
-    /** 入口列的底板；调用方先确认至少有一格（矩形不能是空的）。 */
+    /** 入口列的底板，含顶上的把手条；调用方先确认至少有一格（矩形不能是空的）。 */
     private Rect panel(List<Cell> cells) {
         var last = cells.getLast().bounds();
+        int left = last.x() - PADDING;
+        int top = cells.getFirst().bounds().y() - PADDING - GRIP;
         int bottom = last.y() + last.height() + PADDING;
-        return new Rect(LEFT, TOP, CELL + PADDING * 2, bottom - TOP);
+        return new Rect(left, top, WIDTH, bottom - top);
     }
 
     Cell hit(int width, int height, double x, double y) {
@@ -113,9 +183,21 @@ final class EntryRail {
         context.fillGradient(panel.x(), panel.y(), right, bottom,
                 runtime.color(EXPANDED_PANEL_TOP), runtime.color(EXPANDED_PANEL_BOTTOM));
         context.outline(panel.x(), panel.y(), panel.width(), panel.height(), runtime.color(BORDER));
+        // 把手：顶上居中一排小点，指着或正在拖时用强调色。
+        var grip = new Rect(panel.x(), panel.y(), panel.width(), GRIP + PADDING);
+        boolean gripHot = dragging != null || !runtime.contextMenu().isOpen() && grip.contains(mouseX, mouseY);
+        int dotColor = runtime.color(gripHot ? ACCENT : MUTED_TEXT);
+        int dots = 3;
+        int dotsWidth = dots * GRIP_DOT + (dots - 1) * GRIP_DOT_GAP;
+        int dotX = panel.x() + (panel.width() - dotsWidth) / 2;
+        int dotY = panel.y() + PADDING + (GRIP - GRIP_DOT) / 2;
+        for (int dot = 0; dot < dots; dot++) {
+            int x = dotX + dot * (GRIP_DOT + GRIP_DOT_GAP);
+            context.fill(x, dotY, x + GRIP_DOT, dotY + GRIP_DOT, dotColor);
+        }
         for (var cell : cells) {
             var bounds = cell.bounds();
-            boolean hovered = !runtime.contextMenu().isOpen() && bounds.contains(mouseX, mouseY);
+            boolean hovered = dragging == null && !runtime.contextMenu().isOpen() && bounds.contains(mouseX, mouseY);
             if (hovered) {
                 context.outline(bounds.x(), bounds.y(), bounds.width(), bounds.height(), runtime.color(ACCENT));
             }

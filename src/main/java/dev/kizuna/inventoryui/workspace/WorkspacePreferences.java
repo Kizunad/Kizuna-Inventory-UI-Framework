@@ -135,7 +135,12 @@ public final class WorkspacePreferences {
             modern.getAsJsonArray("migratedPins").forEach(value -> migrated.add(value.getAsString()));
         }
         var icons = IconStyle.of(text(modern, "icons"));
-        return new Snapshot.Modern(rects(modern, "windows"), compact, migrated, icons);
+        RailPosition rail = null;
+        if (modern.has("rail")) {
+            var value = modern.getAsJsonObject("rail");
+            rail = new RailPosition(value.get("x").getAsInt(), value.get("y").getAsInt());
+        }
+        return new Snapshot.Modern(rects(modern, "windows"), compact, migrated, icons, rail);
     }
 
     private static String text(JsonObject object, String field) {
@@ -169,6 +174,12 @@ public final class WorkspacePreferences {
         mergeEntries(modern, "compact", snapshot.modern().compact());
         modern.add("migratedPins", JSON.toJsonTree(snapshot.modern().migratedPins()));
         modern.addProperty("icons", snapshot.modern().icons().id());
+        // 入口栏没拖过（或复位了）就不写这一项，读的时候回到缺省位置。
+        if (snapshot.modern().rail() == null) {
+            modern.remove("rail");
+        } else {
+            modern.add("rail", JSON.toJsonTree(snapshot.modern().rail()));
+        }
         root.add("modern", modern);
         var parent = path.toAbsolutePath().getParent();
         Files.createDirectories(parent);
@@ -225,18 +236,26 @@ public final class WorkspacePreferences {
             boolean blur) {
         /**
          * 新版界面自己的偏好：展开窗矩形按窗口类型存，小窗按功能存；
-         * migratedPins 记下已经从旧版锁窗迁过的窗口类型；icons 是图标风格。
+         * migratedPins 记下已经从旧版锁窗迁过的窗口类型；icons 是图标风格；
+         * rail 是 E 背包左侧入口栏被拖到的位置，null 表示缺省位置。
          */
         public record Modern(
                 Map<String, Rect> windows,
                 Map<String, CompactPlacement> compact,
                 Set<String> migratedPins,
-                IconStyle icons) {
+                IconStyle icons,
+                RailPosition rail) {
             public Modern {
                 windows = Map.copyOf(windows);
                 compact = Map.copyOf(compact);
                 migratedPins = Set.copyOf(migratedPins);
                 Objects.requireNonNull(icons);
+            }
+
+            /** 入口栏在缺省位置。 */
+            public Modern(Map<String, Rect> windows, Map<String, CompactPlacement> compact, Set<String> migratedPins,
+                    IconStyle icons) {
+                this(windows, compact, migratedPins, icons, null /* rail */);
             }
 
             public static Modern empty() {
