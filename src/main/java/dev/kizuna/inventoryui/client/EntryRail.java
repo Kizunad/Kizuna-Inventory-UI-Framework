@@ -68,11 +68,19 @@ final class EntryRail {
         return clamp(wanted, width, height);
     }
 
-    /** 夹回屏幕：左右整列都在屏幕里；上下至少让整列按标准格高放得下，屏幕太矮就贴顶、格子再往下收。 */
+    /**
+     * 夹回屏幕：左右整列都在屏幕里；上下至少让整列按标准格高放得下，屏幕太矮就贴顶、格子再往下收。
+     * 和切换按钮在同一竖条时，底边夹到按钮上沿：再往下格子会被按钮截掉，格子少时整列会消失、抓不回来。
+     */
     RailPosition clamp(RailPosition wanted, int width, int height) {
         int natural = GRIP + PADDING * 2 + CELL * runtime.modern().rail().size();
         int x = Math.max(0, Math.min(wanted.x(), width - WIDTH));
-        int y = Math.max(0, Math.min(wanted.y(), height - natural));
+        int bottom = height;
+        var toggle = BackpackSwitch.bounds(width, height);
+        if (x < toggle.x() + toggle.width() && toggle.x() < x + WIDTH) {
+            bottom = toggle.y();
+        }
+        int y = Math.max(0, Math.min(wanted.y(), bottom - natural));
         return new RailPosition(x, y);
     }
 
