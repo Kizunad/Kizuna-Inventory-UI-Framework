@@ -13,9 +13,6 @@ import net.minecraft.resources.Identifier;
 
 /** 展开窗的外框和窗口控制按钮；按钮绘制和点击都读取相同的动作矩形。 */
 final class ModernChrome {
-    private static final int SHADOW_SPREAD = 7;
-    private static final int SHADOW_OFFSET_Y = 3;
-    private static final int DROP_SHADOW_HEIGHT = 3;
     private static final int CONTROL_ICON_SIZE = 7;
     private static final int CONTROL_TEXTURE_SIZE = 28;
     private static final int UNTINTED = 0xFFFFFFFF;
@@ -96,23 +93,9 @@ final class ModernChrome {
             boolean controls,
             int mouseX,
             int mouseY) {
-        // 所有颜色由主题令牌提供：渐变、细边、底边压暗与阴影各有令牌，主题把哪一层设成全透明就没有那一层。
+        // 阴影、底和边由 PanelFrame 画，和接入方自己摆的面板共用；这里接着画标题栏。颜色全部读主题令牌。
         int x = bounds.x(), y = bounds.y(), w = bounds.width(), h = bounds.height();
-        for (int spread = SHADOW_SPREAD; spread >= 1; spread--) {
-            context.fill(
-                    x - spread,
-                    y - spread + SHADOW_OFFSET_Y,
-                    x + w + spread,
-                    y + h + spread + SHADOW_OFFSET_Y,
-                    runtime.color(SHADOW));
-        }
-        context.fill(x, y + h, x + w, y + h + DROP_SHADOW_HEIGHT, runtime.color(SHADOW_DROP));
-        context.fillGradient(
-                x, y, x + w, y + h, runtime.color(EXPANDED_PANEL_TOP), runtime.color(EXPANDED_PANEL_BOTTOM));
-        context.outline(x, y, w, h, runtime.color(BORDER));
-        context.fill(x + 1, y + 1, x + w - 1, y + 2, runtime.color(EDGE_LIGHT));
-        context.fill(x + 1, y + 2, x + 2, y + h - 1, runtime.color(EDGE_SIDE));
-        context.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, runtime.color(EDGE_DARK));
+        PanelFrame.modern(context, runtime, x, y, w, h);
         int header = Math.min(WINDOW_HEADER_HEIGHT, h);
         context.fillGradient(
                 x + 2,

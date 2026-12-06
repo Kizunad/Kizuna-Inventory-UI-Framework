@@ -68,6 +68,7 @@ public final class BuiltinThemes {
                             entry(MENU, 0xFF212A2A),
                             entry(MENU_BORDER, 0xFF819187),
                             entry(INPUT_ERROR, 0xFFEE8F8F),
+                            entry(WARNING, 0xFFE89A3C),
                             entry(BACKGROUND_OVERLAY, 0x35080C0D)));
 
     public static final FrameworkCatalog.Theme LIGHT =
@@ -119,6 +120,7 @@ public final class BuiltinThemes {
                             entry(MENU, 0xFFF5F7FA),
                             entry(MENU_BORDER, 0xFF819187),
                             entry(INPUT_ERROR, 0xFFAA3038),
+                            entry(WARNING, 0xFF9C6B00),
                             entry(BACKGROUND_OVERLAY, 0x10FFFFFF)));
 
     /** 琉璃：半透明深色面板、细亮边与青色标题短线，默认主题。没有斜边和扩散阴影，窗下只留一条平投影。 */
@@ -171,6 +173,7 @@ public final class BuiltinThemes {
                             entry(MENU, 0xF20A1012),
                             entry(MENU_BORDER, 0x38FFFFFF),
                             entry(INPUT_ERROR, 0xFFFF5A5A),
+                            entry(WARNING, 0xFFE0B040),
                             entry(BACKGROUND_OVERLAY, 0x35070A09)));
 
     /** 墨玉：墨色底、玉色强调与朱砂标题短线。 */
@@ -223,6 +226,7 @@ public final class BuiltinThemes {
                             entry(MENU, 0xFF1E2826),
                             entry(MENU_BORDER, 0xFF6E8A7E),
                             entry(INPUT_ERROR, 0xFFE58F7F),
+                            entry(WARNING, 0xFFDDB14A),
                             entry(BACKGROUND_OVERLAY, 0x35070A09)));
 
     /** 宣纸：浅色纸底、墨字、朱砂强调与铜锈绿标题短线。 */
@@ -275,6 +279,7 @@ public final class BuiltinThemes {
                             entry(MENU, 0xFFF3EBDA),
                             entry(MENU_BORDER, 0xFF9C8D6E),
                             entry(INPUT_ERROR, 0xFFA8322A),
+                            entry(WARNING, 0xFF9A6A12),
                             entry(BACKGROUND_OVERLAY, 0x14FFFFFF)));
 
     /** 玄黄：玄色暖底、赭石强调与铜色标题短线。 */
@@ -327,6 +332,7 @@ public final class BuiltinThemes {
                             entry(MENU, 0xFF2A2219),
                             entry(MENU_BORDER, 0xFF8C7355),
                             entry(INPUT_ERROR, 0xFFE58F7F),
+                            entry(WARNING, 0xFFE8C83C),
                             entry(BACKGROUND_OVERLAY, 0x35090705)));
 
     private BuiltinThemes() {}

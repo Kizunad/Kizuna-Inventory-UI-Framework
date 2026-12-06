@@ -13,8 +13,6 @@ import net.minecraft.resources.Identifier;
 
 /** 工作台与固定 HUD 共用外框；按钮绘制和点击都读取相同的动作矩形。 */
 final class WindowChrome {
-    private static final int SHADOW_SPREAD = 7;
-    private static final int SHADOW_OFFSET_Y = 3;
     private static final int CONTROL_ICON_SIZE = 14;
     private static final int CONTROL_TEXTURE_SIZE = 48;
     private static final int COMPACT_WIDTH = 180;
@@ -91,21 +89,9 @@ final class WindowChrome {
             boolean controls,
             int mouseX,
             int mouseY) {
-        // 所有颜色由主题令牌提供，渐变、细边、底边压暗与阴影共同构成外框层次。
+        // 阴影、底和边由 PanelFrame 画，和接入方自己摆的面板共用；这里接着画标题栏。颜色全部读主题令牌。
         int x = bounds.x(), y = bounds.y(), w = bounds.width(), h = bounds.height();
-        for (int spread = SHADOW_SPREAD; spread >= 1; spread--) {
-            context.fill(
-                    x - spread,
-                    y - spread + SHADOW_OFFSET_Y,
-                    x + w + spread,
-                    y + h + spread + SHADOW_OFFSET_Y,
-                    runtime.color(SHADOW));
-        }
-        context.fillGradient(x, y, x + w, y + h, runtime.color(PANEL), runtime.color(PANEL_BOTTOM));
-        context.outline(x, y, w, h, runtime.color(BORDER));
-        context.fill(x + 1, y + 1, x + w - 1, y + 2, runtime.color(EDGE_LIGHT));
-        context.fill(x + 1, y + 2, x + 2, y + h - 1, runtime.color(EDGE_SIDE));
-        context.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, runtime.color(EDGE_DARK));
+        PanelFrame.classic(context, runtime, x, y, w, h);
         int header = Math.min(WINDOW_HEADER_HEIGHT, h);
         context.fillGradient(
                 x + 2,

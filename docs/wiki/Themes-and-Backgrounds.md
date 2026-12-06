@@ -107,8 +107,13 @@
 | `CONTROL`、`CONTROL_HOVER`、`CONTROL_CLOSE_HOVER` | 菜单按钮、悬停、关闭按钮反馈 |
 | `TOOLBAR`、`TOOLBAR_BORDER`、`MENU`、`MENU_BORDER` | 前两项为保留的工具栏令牌，默认工作台不再绘制整条底板；后两项控制展开菜单 |
 | `INPUT_ERROR`、`BACKGROUND_OVERLAY` | 无效尺寸提示、背景遮罩 |
+| `WARNING` | 警示色：还没出错、但要人留意的读数和进度（接近上限这类）。六套内置主题各有一个值，和本主题的进度色、错误色都分得开 |
 
 这些颜色同样可由局部主题覆盖。窗口控制图标采用 Lucide，许可随资源保留。
+
+### 接入方自己摆的面板
+
+不归窗口层管、没有标题栏的面板（例如贴在原版背包页旁边的一栏）用 `PanelFrame.draw(context, runtime, x, y, width, height)` 画外框。它按玩家现在用的界面版本和主题画阴影、底和边，和两版界面的窗口外框是同一段代码；玩家换主题或换界面版本，下一帧就跟着变。面板里的字、分隔线、按钮和进度继续读上面的令牌，不要自己写颜色字面量。阴影画在面板矩形之外，左右和上边最多 `PanelFrame.SHADOW_SIDE` 像素、下边最多 `PanelFrame.SHADOW_BELOW` 像素。
 
 ## 本地图片与缩略图
 

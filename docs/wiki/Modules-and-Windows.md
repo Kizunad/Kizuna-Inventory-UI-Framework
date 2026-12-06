@@ -142,6 +142,7 @@
 |---|---|---|
 | 整屏界面 | `WorkspaceScreen`：顶栏「功能／HUD 布局／外观」、底栏卡片、尺寸输入 | `ModernWorkspaceScreen`：顶栏「功能／外观」，收小的窗口就地变成小窗 |
 | 外框 | `WindowChrome`，标题栏 22 像素 | `ModernChrome`，标题栏 14 像素 |
+| 外框的阴影、底和边 | `PanelFrame`（两版共用一个入口，接入方自己摆的面板也调它） | 同左，多一条窗下平投影 |
 | 锁到游戏画面 | 整个展开窗，按窗口类型记在 `pinnedWindows` | 小窗摘要，按功能记在 `modern.compact` |
 | 主题 | 墨玉、宣纸、玄黄、深色、浅色，选择记在 `theme` | 琉璃 |
 | 窗口矩形 | `windows` | `modern.windows` |

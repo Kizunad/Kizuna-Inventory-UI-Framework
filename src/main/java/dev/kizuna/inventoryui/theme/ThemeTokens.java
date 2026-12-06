@@ -68,6 +68,10 @@ public final class ThemeTokens {
     public static final String MENU = "menu";
     public static final String MENU_BORDER = "menu.border";
     public static final String INPUT_ERROR = "input.error";
+
+    /** 警示色：还没出错、但要人留意的读数和进度（接近上限这类）。比 INPUT_ERROR 轻一档，和本主题的进度色、错误色都分得开。 */
+    public static final String WARNING = "warning";
+
     public static final String BACKGROUND_OVERLAY = "background.overlay";
 
     private ThemeTokens() {}

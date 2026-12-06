@@ -1,6 +1,7 @@
 package dev.kizuna.inventoryui.theme;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import dev.kizuna.inventoryui.registry.FrameworkCatalog;
 
@@ -56,6 +57,25 @@ class BuiltinThemesTest {
                         BuiltinThemes.LIGHT);
         for (var theme : themes) {
             assertEquals(tokens, theme.colors().keySet(), theme.id());
+        }
+    }
+
+    @Test
+    void warningStandsApartFromProgressAndError() {
+        // 警示色和本主题的进度色、错误色放在同一条读数上要分得开：三个值两两不同。
+        var themes =
+                List.of(
+                        BuiltinThemes.GLASS,
+                        BuiltinThemes.INK_JADE,
+                        BuiltinThemes.XUAN_PAPER,
+                        BuiltinThemes.XUAN_HUANG,
+                        BuiltinThemes.DARK,
+                        BuiltinThemes.LIGHT);
+        for (var theme : themes) {
+            int warning = BuiltinThemes.color(theme, ThemeTokens.WARNING);
+            assertNotEquals(BuiltinThemes.color(theme, ThemeTokens.PROGRESS_FILL), warning, theme.id());
+            assertNotEquals(BuiltinThemes.color(theme, ThemeTokens.INPUT_ERROR), warning, theme.id());
+            assertNotEquals(BuiltinThemes.color(theme, ThemeTokens.ACCENT), warning, theme.id());
         }
     }
 }
