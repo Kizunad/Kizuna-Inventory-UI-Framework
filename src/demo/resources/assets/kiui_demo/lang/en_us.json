@@ -1,3 +1,12 @@
 {
-  "kiui_demo.compact.line": "One line"
+  "kiui_demo.compact.line": "One line",
+  "kiui_demo.scene.title": "Demo: small stove",
+  "kiui_demo.scene.build": "Build three layers from the bottom",
+  "kiui_demo.scene.mark": "Pot goes here; fill the gap",
+  "kiui_demo.scene.mark.detail": "A teal box marks where a block belongs; a red box marks a wrong or missing block. Labels follow the box as you turn the view.",
+  "kiui_demo.scene.mark.pot": "Pot",
+  "kiui_demo.scene.mark.gap": "Missing",
+  "kiui_demo.scene.pour": "Add water",
+  "kiui_demo.scene.fire": "Light the fire",
+  "kiui_demo.scene.fire.key": "on the campfire"
 }

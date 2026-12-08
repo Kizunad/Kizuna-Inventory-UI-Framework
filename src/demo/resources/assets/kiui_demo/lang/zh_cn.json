@@ -1,3 +1,12 @@
 {
-  "kiui_demo.compact.line": "一行"
+  "kiui_demo.compact.line": "一行",
+  "kiui_demo.scene.title": "示范：小灶",
+  "kiui_demo.scene.build": "从下往上搭三层",
+  "kiui_demo.scene.mark": "锅放这里，缺口要补上",
+  "kiui_demo.scene.mark.detail": "青框是该放方块的位置，红框是放错或缺了的位置。标签跟着框走，转视角时也贴在框的上方。",
+  "kiui_demo.scene.mark.pot": "放锅",
+  "kiui_demo.scene.mark.gap": "缺一块",
+  "kiui_demo.scene.pour": "倒水",
+  "kiui_demo.scene.fire": "点火",
+  "kiui_demo.scene.fire.key": "对着营火"
 }

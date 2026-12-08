@@ -1,0 +1,40 @@
+{
+  "title": "kiui_demo.scene.title",
+  "camera": {"yaw": 35, "pitch": 28},
+  "structures": [{"id": "stove", "template": "kiui_demo:sample_stove"}],
+  "steps": [
+    {
+      "text": "kiui_demo.scene.build",
+      "ticks": 40,
+      "actions": [{"do": "build", "structure": "stove", "layers": [0, 2]}]
+    },
+    {
+      "text": "kiui_demo.scene.mark",
+      "detail": "kiui_demo.scene.mark.detail",
+      "ticks": 30,
+      "actions": [
+        {"do": "highlight", "box": [1, 2, 1, 1, 2, 1], "tone": "place", "label": "kiui_demo.scene.mark.pot"},
+        {"do": "highlight", "box": [2, 1, 1, 2, 1, 1], "tone": "wrong", "label": "kiui_demo.scene.mark.gap"}
+      ]
+    },
+    {
+      "text": "kiui_demo.scene.pour",
+      "ticks": 40,
+      "actions": [
+        {"do": "item", "item": "minecraft:water_bucket", "path": [[3.5, 3.5, 1.5], [1.5, 3.2, 1.5]], "to": 0.6},
+        {"do": "liquid", "area": [1, 2, 1, 1, 2, 1], "levels": [0.25, 0.9], "inset": 0.125, "from": 0.5},
+        {"do": "particles", "kind": "splash", "at": [1.5, 3, 1.5], "spread": [0.2, 0, 0.2], "from": 0.5}
+      ]
+    },
+    {
+      "text": "kiui_demo.scene.fire",
+      "ticks": 30,
+      "actions": [
+        {"do": "particles", "kind": "flame", "at": [1.5, 1.4, 1.5], "spread": [0.25, 0.05, 0.25], "keep": true},
+        {"do": "particles", "kind": "smoke", "at": [1.5, 3.1, 1.5], "spread": [0.2, 0, 0.2], "count": 4,
+         "keep": true},
+        {"do": "key", "key": "key.use", "label": "kiui_demo.scene.fire.key", "press_at": 0.5}
+      ]
+    }
+  ]
+}

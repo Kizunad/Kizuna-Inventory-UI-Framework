@@ -94,6 +94,12 @@ loom {
             property 'kiui.modernSmoke', 'true'
             runDir 'build/modern-smoke'
         }
+        sceneSmoke {
+            client()
+            source sourceSets.demo
+            property 'kiui.sceneSmoke', 'true'
+            runDir 'build/scene-smoke'
+        }
         wireServer {
             server()
             source sourceSets.wireSmoke

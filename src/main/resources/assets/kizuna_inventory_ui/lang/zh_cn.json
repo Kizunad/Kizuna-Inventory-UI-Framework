@@ -47,5 +47,17 @@
   "status_group.kizuna_inventory_ui.harmful": "减益",
   "status_group.kizuna_inventory_ui.neutral": "其他",
   "status.kizuna_inventory_ui.hours": "%sh",
-  "status.kizuna_inventory_ui.more": "还有 %s 个"
+  "status.kizuna_inventory_ui.more": "还有 %s 个",
+  "kizuna_inventory_ui.scene.replay": "从头播",
+  "kizuna_inventory_ui.scene.back": "上一步",
+  "kizuna_inventory_ui.scene.play": "播放",
+  "kizuna_inventory_ui.scene.pause": "暂停",
+  "kizuna_inventory_ui.scene.forward": "下一步",
+  "kizuna_inventory_ui.scene.layer.lower": "看下一层",
+  "kizuna_inventory_ui.scene.layer.higher": "看上一层",
+  "kizuna_inventory_ui.scene.layer.all": "全部层",
+  "kizuna_inventory_ui.scene.layer.one": "第 %s 层",
+  "kizuna_inventory_ui.scene.detail": "详细",
+  "kizuna_inventory_ui.scene.book": "示范",
+  "kizuna_inventory_ui.scene.choose": "挑一段示范"
 }

@@ -103,12 +103,18 @@ public final class DemoClient implements ClientModInitializer {
     private UiWindowManager.WindowState storage;
     private UiWindowManager.WindowState components;
     private ThemeJourney themeJourney;
+    private SceneSmoke sceneSmoke;
 
     @Override
     public void onInitializeClient() {
         if (Boolean.getBoolean("kiui.modernSmoke")) {
             // 新版界面有自己的一条冒烟，不和下面旧版的流程混跑。
             ModernSmoke.register();
+            return;
+        }
+        if (Boolean.getBoolean("kiui.sceneSmoke")) {
+            // 只验示范组件的那一条，不走下面工作台的流程。
+            SceneSoloSmoke.register();
             return;
         }
         // 普通演示停留在可交互工作台；只有显式启用 smoke 才自动操作、截屏并退出。
@@ -503,6 +509,11 @@ public final class DemoClient implements ClientModInitializer {
                         require(
                                 InventoryUiClient.runtime().workspace().windowBar().isEmpty(),
                                 "disconnect must clear window identities");
+                        // 工作台验完，接着验示范组件；它验完才写成功标记。
+                        sceneSmoke = new SceneSmoke();
+                    }
+                    if (sceneSmoke != null && sceneSmoke.tick(client)) {
+                        sceneSmoke = null;
                         try {
                             Files.writeString(
                                     Path.of(client.gameDirectory.toString(), "smoke-ok.txt"),
@@ -510,7 +521,7 @@ public final class DemoClient implements ClientModInitializer {
                                         + " snapshot; singleton restored; themes, background and"
                                         + " HUD rendered; closing cancels drag; disconnect clears"
                                         + " scopes; cross-window transfer; stack split; slot"
-                                        + " binding\n");
+                                        + " binding; scene demo drawn at four moments\n");
                         } catch (IOException failure) {
                             throw new UncheckedIOException(failure);
                         }

@@ -47,5 +47,17 @@
   "status_group.kizuna_inventory_ui.harmful": "Harmful",
   "status_group.kizuna_inventory_ui.neutral": "Other",
   "status.kizuna_inventory_ui.hours": "%sh",
-  "status.kizuna_inventory_ui.more": "%s more"
+  "status.kizuna_inventory_ui.more": "%s more",
+  "kizuna_inventory_ui.scene.replay": "Replay",
+  "kizuna_inventory_ui.scene.back": "Previous step",
+  "kizuna_inventory_ui.scene.play": "Play",
+  "kizuna_inventory_ui.scene.pause": "Pause",
+  "kizuna_inventory_ui.scene.forward": "Next step",
+  "kizuna_inventory_ui.scene.layer.lower": "Layer below",
+  "kizuna_inventory_ui.scene.layer.higher": "Layer above",
+  "kizuna_inventory_ui.scene.layer.all": "All layers",
+  "kizuna_inventory_ui.scene.layer.one": "Layer %s",
+  "kizuna_inventory_ui.scene.detail": "Details",
+  "kizuna_inventory_ui.scene.book": "Demo",
+  "kizuna_inventory_ui.scene.choose": "Choose a demo"
 }

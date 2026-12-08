@@ -2,6 +2,10 @@ package dev.kizuna.inventoryui.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.kizuna.inventoryui.client.component.ModelPreviewRenderer;
+import dev.kizuna.inventoryui.client.scene.SceneClock;
+import dev.kizuna.inventoryui.client.scene.SceneBooks;
+import dev.kizuna.inventoryui.client.scene.SceneLibrary;
+import dev.kizuna.inventoryui.client.scene.SceneRenderer;
 import dev.kizuna.inventoryui.client.status.StatusBlockers;
 import dev.kizuna.inventoryui.client.status.StatusIcons;
 import dev.kizuna.inventoryui.status.StatusGroups;
@@ -98,6 +102,8 @@ public final class InventoryUiClient implements ClientModInitializer {
         FabricUiTransport.install(runtime);
         // GUI 渲染器初始化时冻结画中画注册表，必须在客户端入口登记。
         PictureInPictureRendererRegistry.register(context -> new ModelPreviewRenderer());
+        PictureInPictureRendererRegistry.register(context -> new SceneRenderer());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> SceneClock.tick());
         // 本框架的按键归在同一个分类下；分类只能登记一次，所以先取出来共用。
         KeyMapping.Category keyCategory =
                 KeyMapping.Category.register(
@@ -167,5 +173,10 @@ public final class InventoryUiClient implements ClientModInitializer {
                 .registerReloadListener(
                         Identifier.fromNamespaceAndPath("kizuna_inventory_ui", "status_groups"),
                         (ResourceManagerReloadListener) StatusGroups::reload);
+        ResourceLoader.get(PackType.CLIENT_RESOURCES)
+                .registerReloadListener(
+                        Identifier.fromNamespaceAndPath("kizuna_inventory_ui", "scene_demos"),
+                        (ResourceManagerReloadListener) SceneLibrary::reload);
+        SceneBooks.register();
     }
 }

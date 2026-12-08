@@ -7,6 +7,7 @@
 - [状态效果图标](Status-Icons.md)
 - [状态效果分类与合并](Status-Groups.md)
 - [主题与背景](Themes-and-Backgrounds.md)
+- [立体示范](Scene-Demos.md)
 - [服务器通信](Server-Communication.md)
 - [服务端模块与统一路由](Server-Modules.md)
 - [故障排查](Troubleshooting.md)
