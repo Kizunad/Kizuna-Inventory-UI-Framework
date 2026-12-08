@@ -29,6 +29,8 @@ public final class ClientBindings {
     private boolean frozen;
     final List<UiWire.Contract<?>> messages = new ArrayList<>();
     final Map<String, java.util.function.BooleanSupplier> featureAccess = new LinkedHashMap<>();
+    final Map<String, java.util.function.Supplier<net.minecraft.network.chat.Component>> lockedReasons =
+            new LinkedHashMap<>();
     final Map<String, Consumer<UiWindowManager.WindowState>> featureOpened = new LinkedHashMap<>();
 
     final Map<String, CompactProvider> summaries = new LinkedHashMap<>();
@@ -82,6 +84,16 @@ public final class ClientBindings {
     public void featureAccess(String featureId, java.util.function.BooleanSupplier access) {
         // 权限只允许绑定本模块声明的功能，不能覆盖其他附属的菜单。
         add(featureId, FrameworkCatalog.Feature.class, featureAccess, access);
+    }
+
+    /**
+     * 同上，另给一句锁着时的原因：功能打不开时，新版入口列的灰图标悬停在名字下面多一行这句话。
+     * 原因每次悬停现取，可以随进度变；返回 null 就不显示这一行。
+     */
+    public void featureAccess(String featureId, java.util.function.BooleanSupplier access,
+            java.util.function.Supplier<net.minecraft.network.chat.Component> lockedReason) {
+        featureAccess(featureId, access);
+        lockedReasons.put(featureId, Objects.requireNonNull(lockedReason));
     }
 
     public void message(UiWire.Contract<?> contract) {
@@ -145,6 +157,7 @@ public final class ClientBindings {
             String id = entry.id();
             inherit(classic.windows, windows, id);
             inherit(classic.featureAccess, featureAccess, id);
+            inherit(classic.lockedReasons, lockedReasons, id);
             inherit(classic.featureOpened, featureOpened, id);
             inherit(classic.huds, huds, id);
             inherit(classic.slotBarHuds, slotBarHuds, id);

@@ -9,7 +9,7 @@
 相应功能的回调，可用于选择页签或定位内容。回调不创建额外窗口；权限检查仍在打开之前完成。
 重复绑定、绑定其他模块功能以及冻结后登记均被拒绝，异常不会被忽略。
 
-模块可通过 `ClientBindings.featureAccess(featureId, BooleanSupplier)` 绑定已声明功能的动态业务权限。工作台菜单查询和 `openFeature` 共用当前判定；返回 false 时隐藏菜单并拒绝直接打开。原有 `visibleInMenu=false` 仍只表示详情入口不进入菜单，不等同于权限。模块应在权威权限撤销时关闭自己的活动窗口并清理订阅；框架不解释具体玩法。
+模块可通过 `ClientBindings.featureAccess(featureId, BooleanSupplier)` 绑定已声明功能的动态业务权限。工作台菜单查询和 `openFeature` 共用当前判定；返回 false 时隐藏菜单并拒绝直接打开。原有 `visibleInMenu=false` 仍只表示详情入口不进入菜单，不等同于权限。也可以用 `featureAccess(featureId, BooleanSupplier, Supplier<Component> lockedReason)` 多给一句锁定原因：功能打不开时，新版入口列的灰图标悬停在功能名下面用灰字多一行这句话（每次悬停现取，返回 null 不显示，长了在 200 像素处折行）；`ClientRuntime.lockedReason(featureId)` 读当前这一版的原因。新版没另绑的沿用旧版绑的原因。模块应在权威权限撤销时关闭自己的活动窗口并清理订阅；框架不解释具体玩法。
 
 > 状态：部分实现。`FrameworkCatalog`、`WorkspaceController` 和迁入的 `UiWindowManager` 可调用；`ClientModule`、`ClientBindings`、`ClientRuntime` 与 `WorkspaceScreen` 已接入 Fabric/owo。
 
@@ -165,7 +165,7 @@
 - 两版在背包左下同一个位置有一个切换按钮，指着显示要切到哪一版；两版各存各的布局，切来切去不丢对方的窗口位置、锁和小窗排位。
 - 关背包只撤下窗口层，窗口留在窗口模型里，下次打开背包照旧摆出来；断线时窗口全部关闭。
 
-新版的入口列由模块登记：`ClientBindings.entry(featureId, order, icon)` 把本模块声明的一个功能放进 E 背包左边的入口列，`order` 小的在上（同号按功能 ID），点一下开或关这个功能的窗口（收成小窗的也算开着），开着时格子亮起，指着显示功能名；`WorkspaceController.canOpen` 为假时图标变暗、点了不开。图标按「图标风格 + 图标 ID」取图（见 `ClientRuntime.icon`），贴图放在出图模块自己的 `assets/<命名空间>/textures/gui/icons/<风格>/<名字>.png`，三种风格各一张；缺图照常报错。入口列从屏幕左上往下排到切换按钮上沿为止：格子多、屏幕矮时行距从 20 往下收，最少收到图标高度 16，再放不下的不画。框架自己在入口列里放一格「外观」（排位 85），点开是图标风格、主题、窗口动画和恢复窗口布局，和整屏工作台外观菜单里的同名几项一样；背景图只铺在整屏工作台底下，这里不列。旧版不读入口登记。没有另给新版声明的模块在 `register` 里登记即可，新版沿用。
+新版的入口列由模块登记：`ClientBindings.entry(featureId, order, icon)` 把本模块声明的一个功能放进 E 背包左边的入口列，`order` 小的在上（同号按功能 ID），点一下开或关这个功能的窗口（收成小窗的也算开着），开着时格子亮起，指着显示功能名；`WorkspaceController.canOpen` 为假时图标变暗、点了不开，登记了锁定原因的悬停时名字下面多一行原因。图标按「图标风格 + 图标 ID」取图（见 `ClientRuntime.icon`），贴图放在出图模块自己的 `assets/<命名空间>/textures/gui/icons/<风格>/<名字>.png`，三种风格各一张；缺图照常报错。入口列从屏幕左上往下排到切换按钮上沿为止：格子多、屏幕矮时行距从 20 往下收，最少收到图标高度 16，再放不下的不画。框架自己在入口列里放一格「外观」（排位 85），点开是图标风格、主题、窗口动画和恢复窗口布局，和整屏工作台外观菜单里的同名几项一样；背景图只铺在整屏工作台底下，这里不列。旧版不读入口登记。没有另给新版声明的模块在 `register` 里登记即可，新版沿用。
 
 其他模组要把窗口挂到自己的容器界面上，可以调 `BackpackWindows.mount(runtime, screen -> …)`：符合条件、并且正在显示的容器界面在初始化和改尺寸时挂上当前界面版本给的那一层，关闭时撤下。`BackpackWindows.blocksPointer(screen, x, y)` 告诉宿主这一点是否落在窗口层画的东西上；`BackpackWindows.entryBounds(screen, key)` 给出入口列里某一格现在的屏幕矩形（key 是功能 ID，「外观」格是 `kiui:appearance`），验收按它点格子，不必照抄排版尺寸。
 

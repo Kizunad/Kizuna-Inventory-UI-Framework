@@ -23,6 +23,8 @@ import net.minecraft.network.chat.Component;
  * 缺省位置在屏幕左上角；JEI 之类的书签也画在左边，挡住了就拖开（不依赖它们，也不去探测它们）。
  */
 final class EntryRail {
+    /** 锁定原因可能一两句话，悬停框到这个宽度折行。 */
+    private static final int REASON_WRAP_PIXELS = 200;
     /** 入口列底板离屏幕左边和上边的距离，GUI 像素。 */
     private static final int LEFT = 2;
     private static final int TOP = 6;
@@ -214,7 +216,12 @@ final class EntryRail {
                 case AppearanceItem appearance -> extractAppearance(context, bounds);
             }
             if (hovered) {
-                context.setTooltipForNextFrame(Minecraft.getInstance().font, name(cell.item()), mouseX, mouseY);
+                var font = Minecraft.getInstance().font;
+                var lines = new java.util.ArrayList<net.minecraft.util.FormattedCharSequence>();
+                for (Component line : tooltip(cell.item())) {
+                    lines.addAll(font.split(line, REASON_WRAP_PIXELS));
+                }
+                context.setTooltipForNextFrame(font, lines, mouseX, mouseY);
             }
         }
     }
@@ -251,6 +258,17 @@ final class EntryRail {
         } finally {
             pose.popMatrix();
         }
+    }
+
+    /** 悬停：名字一行；锁着而且登记了原因的入口，名字下面灰字多一行原因（走查 D4）。 */
+    java.util.List<Component> tooltip(RailItem item) {
+        var lines = new java.util.ArrayList<Component>();
+        lines.add(name(item));
+        if (item instanceof EntryIcon entry) {
+            runtime.lockedReason(entry.feature())
+                    .ifPresent(reason -> lines.add(reason.copy().withStyle(net.minecraft.ChatFormatting.GRAY)));
+        }
+        return lines;
     }
 
     private Component name(RailItem item) {

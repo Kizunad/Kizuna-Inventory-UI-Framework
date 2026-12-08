@@ -25,6 +25,9 @@ abstract class UiEdition {
     final WorkspaceController workspace;
     final Map<String, ClientBindings.WindowFactory> factories = new LinkedHashMap<>();
     final Map<String, Consumer<WindowState>> featureOpened = new LinkedHashMap<>();
+    /** 功能锁着时的原因，入口悬停用；没登记的功能不显示原因。 */
+    final Map<String, java.util.function.Supplier<net.minecraft.network.chat.Component>> lockedReasons =
+            new LinkedHashMap<>();
     String theme;
     boolean themeChanged;
 

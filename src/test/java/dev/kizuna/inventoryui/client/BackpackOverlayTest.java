@@ -30,6 +30,7 @@ class BackpackOverlayTest implements ClientModule, CompactProvider {
     private static final int BODY_ORDER = 10;
     private static final int BREATH_ORDER = 40;
     private static final int LOCKED_ORDER = 20;
+    private static final String LOCKED_REASON = "还没读过前置的功法卷";
     private static final int RAIL_CELL_LEFT = 4;
     private static final int RAIL_FIRST_TOP = 8;
     private static final int RAIL_CELL = 20;
@@ -68,7 +69,7 @@ class BackpackOverlayTest implements ClientModule, CompactProvider {
         for (String id : List.of(BODY, BREATH, LOCKED)) {
             bindings.window(id + "_window", BackpackOverlayTest::unused);
         }
-        bindings.featureAccess(LOCKED, () -> false);
+        bindings.featureAccess(LOCKED, () -> false, () -> net.minecraft.network.chat.Component.literal(LOCKED_REASON));
         bindings.compact(LOCKED + "_window", this);
         bindings.entry(BREATH, BREATH_ORDER, Identifier.fromNamespaceAndPath("fixture", "breath"));
         bindings.entry(BODY, BODY_ORDER, Identifier.fromNamespaceAndPath("fixture", "body"));
@@ -100,6 +101,25 @@ class BackpackOverlayTest implements ClientModule, CompactProvider {
         var toggle = BackpackSwitch.bounds(WIDTH, HEIGHT);
         assertEquals(RAIL_CELL_LEFT, toggle.x());
         assertTrue(cells.getLast().bounds().y() + RAIL_CELL <= toggle.y());
+    }
+
+    @Test
+    void lockedEntryTooltipSaysWhyAndOpenEntriesShowOnlyTheirName() {
+        // 走查 D4：灰图标悬停时名字下面多一行锁定原因；能打开的入口只有名字。
+        var rail = new EntryRail(runtime);
+        for (var cell : rail.cells(WIDTH, HEIGHT)) {
+            if (!(cell.item() instanceof EntryIcon entry)) {
+                continue;
+            }
+            var lines = rail.tooltip(entry).stream().map(net.minecraft.network.chat.Component::getString).toList();
+            if (entry.feature().equals(LOCKED)) {
+                assertEquals(2, lines.size(), "锁着的入口悬停没有原因：" + lines);
+                assertEquals(LOCKED_REASON, lines.get(1));
+            } else {
+                assertEquals(1, lines.size(), "能打开的入口不该有原因行：" + lines);
+            }
+        }
+        assertEquals(java.util.Optional.empty(), runtime.lockedReason(BODY));
     }
 
     @Test

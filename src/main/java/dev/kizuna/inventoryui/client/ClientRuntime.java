@@ -382,6 +382,7 @@ public final class ClientRuntime {
         bindings.featureAccess.forEach(target.workspace::featureAccess);
         target.factories.putAll(bindings.windows);
         target.featureOpened.putAll(bindings.featureOpened);
+        target.lockedReasons.putAll(bindings.lockedReasons);
         renderers.putAll(bindings.huds);
         bars.putAll(bindings.bars);
         bindings.slotBarHuds.forEach(
@@ -552,6 +553,15 @@ public final class ClientRuntime {
 
     public WorkspaceController workspace() {
         return edition.workspace;
+    }
+
+    /** 当前这一版里这个功能为什么打不开；能打开、没登记原因或原因返回 null 时为空。 */
+    public java.util.Optional<net.minecraft.network.chat.Component> lockedReason(String featureId) {
+        if (edition.workspace.canOpen(featureId)) {
+            return java.util.Optional.empty();
+        }
+        var reason = edition.lockedReasons.get(featureId);
+        return reason == null ? java.util.Optional.empty() : java.util.Optional.ofNullable(reason.get());
     }
 
     public HudLayout hudLayout() {
