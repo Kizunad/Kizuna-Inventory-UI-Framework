@@ -137,7 +137,7 @@ class BackpackOverlayTest implements ClientModule, CompactProvider {
     @Test
     void windowsSitRightOfTheRailAndOnlyTheyCatchThePointer() {
         var body = open(BODY, new Rect(0, 40, 140, 90));
-        int screenLeft = EntryRail.RESERVED_WIDTH;
+        int screenLeft = new EntryRail(runtime).reservedWidth(WIDTH, HEIGHT);
         assertTrue(overlay.blocksPointer(screenLeft + 1, 41));
         assertFalse(overlay.blocksPointer(EMPTY_SPOT.x(), EMPTY_SPOT.y()));
         assertFalse(overlay.mouseClicked(left(EMPTY_SPOT.x(), EMPTY_SPOT.y()), false /* doubleClick */));

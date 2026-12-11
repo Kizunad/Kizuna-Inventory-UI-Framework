@@ -44,7 +44,7 @@ final class ModernBackpackOverlay implements BackpackOverlay {
         // 窗口的可用区从入口列右边开始，到屏幕右下角为止。
         this.width = width;
         this.height = height;
-        int left = Math.min(EntryRail.RESERVED_WIDTH, Math.max(0, width - 1));
+        int left = Math.min(rail.reservedWidth(width, height), Math.max(0, width - 1));
         var viewport = new Rect(left, 0, Math.max(1, width - left), Math.max(1, height));
         layer = (ModernWindowLayer) runtime.attach(backpack, viewport);
     }

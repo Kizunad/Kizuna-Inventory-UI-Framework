@@ -15,7 +15,7 @@ import net.minecraft.network.chat.Component;
 /**
  * 新版 E 背包左边的一列入口：每个登记了入口图标的功能一格，另有框架自己的「外观」格，从上往下排到切换按钮上沿。
  * 功能的窗口开着（展开或收成小窗）时格子亮着；指着显示名字；没有权限的功能图标变暗、点了不开。
- * 屏幕矮、格子多时行距从 20 往下收，最少收到和图标一样高；还放不下的不画。
+ * 屏幕矮、格子多时行距从 20 往下收，最少收到和图标一样高；一列还放不下就分成几列，每列先从上往下排，不丢格子。
  *
  * <p>整列可以拖：按住顶上的把手或任意一格，移动超过 {@link #DRAG_SLOP} 像素才算拖，松手停在哪就在哪，
  * 位置记进界面偏好（{@code modern.rail}）。没拖开就松手才算点了那一格，拖动不会误开入口。
@@ -35,12 +35,9 @@ final class EntryRail {
     static final int GRIP = 5;
     /** 按下后指针移动超过这么多 GUI 像素才算拖；之内松手算点击。 */
     static final int DRAG_SLOP = 4;
-    private static final int WIDTH = CELL + PADDING * 2;
     private static final int GRIP_DOT = 1;
     private static final int GRIP_DOT_GAP = 3;
     private static final int ICON = 16;
-    /** 新版窗口从屏幕左边这么远开始摆，不压在入口列上。 */
-    static final int RESERVED_WIDTH = LEFT + CELL + PADDING * 2 + PADDING;
     /** 整张贴图缩放到图标格子里；UV 按这个单位归一化，与贴图文件实际尺寸无关。 */
     private static final int TEXTURE_UNITS = 16;
     private static final int UNTINTED = 0xFFFFFFFF;
@@ -60,6 +57,28 @@ final class EntryRail {
 
     record Cell(RailItem item, Rect bounds) {}
 
+    /** 分几列、每列几格。 */
+    private record Grid(int columns, int rows) {
+        int width() {
+            return columns * CELL + PADDING * 2;
+        }
+    }
+
+    private Grid grid(int width, int height) {
+        // 按缺省位置算：行距收到图标那么高，一列最多排几格，排不下就加列。与拖到哪无关，拖动时列数不变。
+        int count = runtime.modern().rail().size();
+        int usable = BackpackSwitch.bounds(width, height).y() - PADDING - (TOP + PADDING);
+        int perColumn = Math.max(1, usable / ICON);
+        int fitting = Math.max(1, (width - PADDING * 2) / CELL);
+        int columns = Math.clamp(Math.ceilDiv(count, perColumn), 1, fitting);
+        return new Grid(columns, Math.ceilDiv(count, columns));
+    }
+
+    /** 新版窗口从屏幕左边这么远开始摆，不压在缺省位置的入口列上。 */
+    int reservedWidth(int width, int height) {
+        return LEFT + grid(width, height).width() + PADDING;
+    }
+
     /** 底板左上角：拖动中的、偏好里的或缺省的，夹回当前屏幕内。 */
     RailPosition origin(int width, int height) {
         var wanted = dragging != null ? dragging : runtime.modern().railPosition();
@@ -75,11 +94,12 @@ final class EntryRail {
      * 和切换按钮在同一竖条时，底边夹到按钮上沿：再往下格子会被按钮截掉，格子少时整列会消失、抓不回来。
      */
     RailPosition clamp(RailPosition wanted, int width, int height) {
-        int natural = GRIP + PADDING * 2 + CELL * runtime.modern().rail().size();
-        int x = Math.max(0, Math.min(wanted.x(), width - WIDTH));
+        var grid = grid(width, height);
+        int natural = GRIP + PADDING * 2 + CELL * grid.rows();
+        int x = Math.max(0, Math.min(wanted.x(), width - grid.width()));
         int bottom = height;
         var toggle = BackpackSwitch.bounds(width, height);
-        if (x < toggle.x() + toggle.width() && toggle.x() < x + WIDTH) {
+        if (x < toggle.x() + toggle.width() && toggle.x() < x + grid.width()) {
             bottom = toggle.y();
         }
         int y = Math.max(0, Math.min(wanted.y(), bottom - natural));
@@ -112,43 +132,46 @@ final class EntryRail {
     /** 把手条：底板顶上那一条。 */
     Rect grip(int width, int height) {
         var origin = origin(width, height);
-        return new Rect(origin.x(), origin.y(), WIDTH, GRIP + PADDING);
+        return new Rect(origin.x(), origin.y(), grid(width, height).width(), GRIP + PADDING);
     }
 
     List<Cell> cells(int width, int height) {
         // 行距按可用高度均分，夹在图标高度和标准格高之间。切换按钮的位置两版固定：
         // 入口列和它在同一竖条、又在它上面时给它让路，否则一直排到屏幕底。
         var items = runtime.modern().rail();
+        var grid = grid(width, height);
         var origin = origin(width, height);
         int left = origin.x() + PADDING;
         int first = origin.y() + GRIP + PADDING;
         var toggle = BackpackSwitch.bounds(width, height);
-        boolean aboveToggle = origin.x() < toggle.x() + toggle.width() && toggle.x() < origin.x() + WIDTH
+        boolean aboveToggle = origin.x() < toggle.x() + toggle.width() && toggle.x() < origin.x() + grid.width()
                 && origin.y() < toggle.y();
         int limit = (aboveToggle ? toggle.y() : height) - PADDING;
         int pitch = CELL;
         if (!items.isEmpty()) {
-            pitch = Math.max(ICON, Math.min(CELL, (limit - first) / items.size()));
+            pitch = Math.max(ICON, Math.min(CELL, (limit - first) / grid.rows()));
         }
         var cells = new ArrayList<Cell>();
-        int y = first;
-        for (var item : items) {
-            if (y + pitch > limit) {
-                break;
+        for (int index = 0; index < items.size(); index++) {
+            int y = first + index % grid.rows() * pitch;
+            if (y + pitch <= limit) {
+                int x = left + index / grid.rows() * CELL;
+                cells.add(new Cell(items.get(index), new Rect(x, y, CELL, pitch)));
             }
-            cells.add(new Cell(item, new Rect(left, y, CELL, pitch)));
-            y += pitch;
         }
         return cells;
     }
 
     /** 入口列的底板，含顶上的把手条；调用方先确认至少有一格（矩形不能是空的）。 */
     private Rect panel(List<Cell> cells) {
-        var last = cells.getLast().bounds();
-        int left = last.x() - PADDING;
-        int top = cells.getFirst().bounds().y() - PADDING - GRIP;
-        int bottom = last.y() + last.height() + PADDING;
-        return new Rect(left, top, WIDTH, bottom - top);
+        // 第一列总是最高的，最后一列可能不满。
+        var first = cells.getFirst().bounds();
+        int left = first.x() - PADDING;
+        int top = first.y() - PADDING - GRIP;
+        int right = cells.getLast().bounds().x() + CELL + PADDING;
+        int bottom = cells.stream().mapToInt(cell -> cell.bounds().y() + cell.bounds().height()).max().orElseThrow()
+                + PADDING;
+        return new Rect(left, top, right - left, bottom - top);
     }
 
     Cell hit(int width, int height, double x, double y) {
