@@ -151,6 +151,8 @@
 
 每一版有自己的目录、窗口模型和窗口工厂（`UiEdition` 的两个实现），`ClientRuntime.catalog()`、`workspace()`、`theme()` 返回当前这一版的。模块默认两版共用同一份声明和绑定；某个模块在新版里窗口不一样时，实现 `ClientModule.modernDefinition()` 给出新版的声明（模块 ID 不变，功能和窗口类型 ID 可以沿用），并在 `registerModern(bindings)` 里绑新增或换了内容的窗口、入口权限、摘要和只读恢复；没重新绑的沿用 `register` 里的。协议消息、网络接收器、按键和 tick 回调只在 `register` 里登记一次，两版共用同一份业务状态。
 
+两版的文字都跟着客户端语言走。功能名和分类按入口 ID 取 `feature.<id>.title`、`feature.<id>.category`（`:` 换成 `.`），HUD 组件名取 `hud.<id>`，主题名取 `theme.<id>`，都由登记它的模块放进自己的语言文件；没写的显示登记时的原文。旧版的叫法要和新版不同时，另写 `classic.feature.<id>.title` 或 `.category`，只有旧版读。
+
 切换时先存下当前版的布局，关掉它开着的窗口（锁和位置保留），再换到另一版；连接不断，模块的业务状态不动。新版锁着的小窗切回来后自动恢复；旧版锁过的整窗和重进游戏时一样，等模块下次打开那个窗口才回到游戏画面。第一次进新版时，旧版锁过的窗口类型各迁成一个锁着的小窗（记在 `modern.migratedPins`，只迁一次），旧版自己的字段不改。
 
 下面两节（小窗、只读恢复）只对新版生效；旧版不读 `ClientBindings.compact` 和 `restore` 的登记。

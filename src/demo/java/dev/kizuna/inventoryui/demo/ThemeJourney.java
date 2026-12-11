@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.locale.Language;
 
 /** 真实外观菜单选择、持久化恢复与主题按钮画面。 */
 final class ThemeJourney {
@@ -23,7 +24,7 @@ final class ThemeJourney {
         // 偏好文件仅位于隔离的 smoke 目录，不读写玩家配置。
         preferences = client.gameDirectory.toPath().resolve("theme-smoke.json");
         InventoryUiClient.runtime().loadPreferences(preferences);
-        DemoClient.clickButton(client.gui.screen(), "外观");
+        DemoClient.clickButton(client.gui.screen(), DemoClient.menu("appearance"));
     }
 
     void tick(Minecraft client, int elapsed) {
@@ -33,12 +34,13 @@ final class ThemeJourney {
         }
         var theme = THEMES.get(scenario);
         if (elapsed % THEME_TICKS == 0) {
-            DemoClient.clickButton(client.gui.screen(), "主题：" + theme.title());
+            DemoClient.clickButton(client.gui.screen(), DemoClient.menu("theme",
+                    Language.getInstance().getOrDefault("theme." + theme.id().replace(':', '.'), theme.title())));
             // 工作台关闭时保存整份表现偏好，与玩家正常离开 UI 的生命周期一致。
             client.gui.setScreen(null);
             verifySavedTheme(theme.id());
             InventoryUiClient.runtime().openWorkspace();
-            DemoClient.clickButton(client.gui.screen(), "外观");
+            DemoClient.clickButton(client.gui.screen(), DemoClient.menu("appearance"));
         }
         if (elapsed % THEME_TICKS == SCREENSHOT_TICK) {
             Screenshot.grab(client.gameDirectory, "theme-menu-" + scenario + ".png",

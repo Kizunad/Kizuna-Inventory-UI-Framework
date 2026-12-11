@@ -475,8 +475,8 @@ public final class DemoClient implements ClientModInitializer {
                     }
                     if (opened && smoke && ticks == OPEN_BACKGROUNDS_TICK) {
                         // 按可见标题定位入口，主题数量变化不应让验收点到其他按钮。
-                        clickButton(client.gui.screen(), "外观");
-                        clickButton(client.gui.screen(), "背景缩略图");
+                        clickButton(client.gui.screen(), menu("appearance"));
+                        clickButton(client.gui.screen(), menu("backgrounds"));
                     }
                     if (opened && smoke && ticks == CAPTURE_BACKGROUNDS_TICK) {
                         Screenshot.grab(
@@ -538,6 +538,11 @@ public final class DemoClient implements ClientModInitializer {
         windows.beginDrag(window.key(), bounds.x(), bounds.y());
         windows.dragTo(x, y);
         windows.endDrag();
+    }
+
+    static String menu(String name, Object... args) {
+        // 菜单文字跟着客户端语言走，按翻译键找按钮。
+        return net.minecraft.client.resources.language.I18n.get("kizuna_inventory_ui.workspace." + name, args);
     }
 
     static void clickButton(net.minecraft.client.gui.screens.Screen screen, String label) {

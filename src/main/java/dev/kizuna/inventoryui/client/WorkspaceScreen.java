@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,6 +23,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
 /** 工作台外壳：目录与外观是明确入口，业务窗口由注册目录生成。 */
@@ -108,16 +111,9 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
         clearWidgets();
         search = null;
         int toolbarX = TOOLBAR_PADDING;
-        button("功能", toolbarX, TOOLBAR_PADDING, FEATURE_BUTTON_WIDTH, () -> toggle(Panel.FEATURES));
-        toolbarX += FEATURE_BUTTON_WIDTH + TOOLBAR_PADDING;
-        button("HUD 布局", toolbarX, TOOLBAR_PADDING, HUD_BUTTON_WIDTH, () -> toggle(Panel.HUD));
-        toolbarX += HUD_BUTTON_WIDTH + TOOLBAR_PADDING;
-        button(
-                "外观",
-                toolbarX,
-                TOOLBAR_PADDING,
-                APPEARANCE_BUTTON_WIDTH,
-                () -> toggle(Panel.APPEARANCE));
+        toolbarX += toolbarButton("features", toolbarX, FEATURE_BUTTON_WIDTH, Panel.FEATURES);
+        toolbarX += toolbarButton("hud", toolbarX, HUD_BUTTON_WIDTH, Panel.HUD);
+        toolbarButton("appearance", toolbarX, APPEARANCE_BUTTON_WIDTH, Panel.APPEARANCE);
         if (sizeTarget != null) {
             buildSizeControls();
             return;
@@ -135,7 +131,7 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
                             MENU_START_Y,
                             panelWidth - 2 * MENU_INSET,
                             BUTTON_HEIGHT,
-                            Component.literal("搜索功能"));
+                            Component.literal(label("search")));
             search.setMaxLength(SEARCH_MAX_LENGTH);
             search.setValue(query);
             search.setResponder(
@@ -146,15 +142,23 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
                         setFocused(search);
                     });
             addRenderableWidget(search);
-            for (var feature : runtime.workspace().features(query)) {
+            String needle = query.strip().toLowerCase(Locale.ROOT);
+            for (var feature : runtime.workspace().features("")) {
+                // 目录里登记的是中文原名；菜单和搜索都按当前语言显示的名字。
+                String title = ClassicEdition.featureLabel(feature, "title", feature.title());
+                String category = ClassicEdition.featureLabel(feature, "category", feature.category());
+                if (!title.toLowerCase(Locale.ROOT).contains(needle)
+                        && !category.toLowerCase(Locale.ROOT).contains(needle)) {
+                    continue;
+                }
                 // 每个功能只提供打开入口；按对象分实例的功能仍需模块提供具体对象 ID。
                 var policy = runtime.catalog().windows().get(feature.windowType()).instancePolicy();
                 rows.add(
                         new Row(
-                                feature.category() + " / " + feature.title(),
+                                category + " / " + title,
                                 () -> {
                                     if (policy == FrameworkCatalog.InstancePolicy.BY_OBJECT) {
-                                        notice = "该入口需要对象 ID，请由模块的物品或容器操作打开";
+                                        notice = label("classic_requires_object");
                                         return;
                                     }
                                     runtime.open(feature.id(), null);
@@ -165,9 +169,10 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
         } else if (panel == Panel.HUD) {
             for (var hud : runtime.catalog().huds().values()) {
                 var placement = runtime.hudLayout().placement(hud.id());
+                String name = Language.getInstance().getOrDefault("hud." + hud.id().replace(':', '.'), hud.title());
                 rows.add(
                         new Row(
-                                (placement.visible() ? "隐藏 " : "显示 ") + hud.title(),
+                                label(placement.visible() ? "hud_hide" : "hud_show", name),
                                 () -> {
                                     runtime.hudLayout()
                                             .place(
@@ -181,10 +186,7 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
                                 }));
                 rows.add(
                         new Row(
-                                hud.title()
-                                        + " 缩放 "
-                                        + Math.round(placement.scale() * PERCENT_FACTOR)
-                                        + "%",
+                                label("hud_scale", name, Math.round(placement.scale() * PERCENT_FACTOR)),
                                 () -> {
                                     float next =
                                             placement.scale() >= HUD_SCALE_CYCLE_MAX
@@ -202,23 +204,23 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
                                 }));
                 rows.add(
                         new Row(
-                                "移动 " + hud.title() + " ←",
+                                label("hud_move", name, "←"),
                                 () -> moveHud(hud.id(), -HUD_MOVE_STEP, 0)));
                 rows.add(
                         new Row(
-                                "移动 " + hud.title() + " →",
+                                label("hud_move", name, "→"),
                                 () -> moveHud(hud.id(), HUD_MOVE_STEP, 0)));
                 rows.add(
                         new Row(
-                                "移动 " + hud.title() + " ↑",
+                                label("hud_move", name, "↑"),
                                 () -> moveHud(hud.id(), 0, -HUD_MOVE_STEP)));
                 rows.add(
                         new Row(
-                                "移动 " + hud.title() + " ↓",
+                                label("hud_move", name, "↓"),
                                 () -> moveHud(hud.id(), 0, HUD_MOVE_STEP)));
                 rows.add(
                         new Row(
-                                "恢复 " + hud.title(),
+                                label("hud_reset", name),
                                 () -> {
                                     runtime.hudLayout().reset(hud.id());
                                     rebuildControls();
@@ -241,11 +243,11 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
                                                         id)));
             }
         } else {
-            rows.add(new Row("恢复窗口布局", runtime::resetWindowLayout));
-            rows.add(new Row("界面：切换到新版", () -> runtime.uiVersion(UiVersion.MODERN)));
+            rows.add(new Row(label("reset"), runtime::resetWindowLayout));
+            rows.add(new Row(label("modern"), () -> runtime.uiVersion(UiVersion.MODERN)));
             rows.add(
                     new Row(
-                            "窗口动画：" + (runtime.motion() ? "开启" : "关闭"),
+                            label(runtime.motion() ? "motion_on" : "motion_off"),
                             () -> {
                                 runtime.motion(!runtime.motion());
                                 rebuildControls();
@@ -257,16 +259,17 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
                             theme ->
                                     rows.add(
                                             new Row(
-                                                    "主题：" + theme.title(),
+                                                    label("theme", Language.getInstance().getOrDefault(
+                                                            "theme." + theme.id().replace(':', '.'), theme.title())),
                                                     () -> runtime.theme(theme.id()),
                                                     null,
                                                     theme.id())));
-            rows.add(new Row("背景：主题底色（默认透明）", () -> runtime.background(null)));
-            rows.add(new Row("背景缩略图", () -> toggle(Panel.BACKGROUNDS)));
+            rows.add(new Row(label("background_default"), () -> runtime.background(null)));
+            rows.add(new Row(label("backgrounds"), () -> toggle(Panel.BACKGROUNDS)));
             if (runtime.localBackgrounds() != null) {
                 rows.add(
                         new Row(
-                                "打开背景目录",
+                                label("open_folder"),
                                 () ->
                                         net.minecraft.util.Util.getPlatform()
                                                 .openFile(
@@ -275,7 +278,7 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
                                                                 .toFile())));
                 rows.add(
                         new Row(
-                                "刷新背景",
+                                label("refresh"),
                                 () -> {
                                     runtime.reloadBackgrounds();
                                     notice = runtime.localBackgrounds().error();
@@ -330,7 +333,7 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
         }
         if (maxPage > 0) {
             button(
-                    "上一页",
+                    label("previous"),
                     MENU_INSET,
                     pageButtonY,
                     PAGE_BUTTON_WIDTH,
@@ -339,7 +342,7 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
                         rebuildControls();
                     });
             button(
-                    "下一页",
+                    label("next"),
                     MENU_INSET + PAGE_BUTTON_WIDTH + PAGE_BUTTON_GAP,
                     pageButtonY,
                     PAGE_BUTTON_WIDTH,
@@ -358,6 +361,18 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
         } catch (IllegalArgumentException failure) {
             notice = failure.getMessage();
         }
+    }
+
+    private int toolbarButton(String name, int x, int minWidth, Panel target) {
+        // 中文按原来的宽度；译文更长时按钮跟着加宽，不截字。返回下一个按钮要往右让多少。
+        String text = label(name);
+        int width = Math.max(minWidth, font.width(text) + 2 * ThemedButton.TEXT_INSET);
+        button(text, x, TOOLBAR_PADDING, width, () -> toggle(target));
+        return width + TOOLBAR_PADDING;
+    }
+
+    private static String label(String name, Object... args) {
+        return I18n.get("kizuna_inventory_ui.workspace." + name, args);
     }
 
     private void button(String text, int x, int y, int w, Runnable action) {
@@ -381,20 +396,20 @@ public class WorkspaceScreen extends Screen implements VanillaHudHidden {
             sizeTarget = null;
             return;
         }
-        widthInput = sizeInput(MENU_INSET, "宽度", state.desiredBounds().width());
+        widthInput = sizeInput(MENU_INSET, label("size_width"), state.desiredBounds().width());
         heightInput =
                 sizeInput(
                         MENU_INSET + SIZE_INPUT_WIDTH + MENU_ROW_GAP,
-                        "高度",
+                        label("size_height"),
                         state.desiredBounds().height());
         button(
-                "应用尺寸",
+                label("size_apply"),
                 MENU_INSET,
                 MENU_START_Y + MENU_ROW_PITCH,
                 PAGE_BUTTON_WIDTH,
                 this::submitSize);
         button(
-                "取消",
+                label("size_cancel"),
                 MENU_INSET + PAGE_BUTTON_WIDTH + PAGE_BUTTON_GAP,
                 MENU_START_Y + MENU_ROW_PITCH,
                 PAGE_BUTTON_WIDTH,

@@ -18,6 +18,7 @@ import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
 
 /** 旧版界面：整屏工作台、底栏卡片、整窗锁到游戏画面。布局用偏好里原有的 windows 和 pinnedWindows。 */
 final class ClassicEdition extends UiEdition {
@@ -30,6 +31,12 @@ final class ClassicEdition extends UiEdition {
     @Override
     UiVersion version() {
         return UiVersion.CLASSIC;
+    }
+
+    static String featureLabel(FrameworkCatalog.Feature feature, String field, String fallback) {
+        // 和新版共用 feature.<id> 那一条译名；旧版的叫法和新版不同时，模块另写一条 classic.feature.<id>。
+        String key = "classic.feature." + feature.id().replace(':', '.') + "." + field;
+        return Language.getInstance().getOrDefault(key, ModernEdition.featureLabel(feature, field, fallback));
     }
 
     @Override

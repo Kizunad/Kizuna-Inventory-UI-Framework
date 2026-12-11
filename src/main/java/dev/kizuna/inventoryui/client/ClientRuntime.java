@@ -747,7 +747,7 @@ public final class ClientRuntime {
                     if (edition == modern) {
                         return ModernEdition.featureLabel(feature, "title", feature.title());
                     }
-                    return feature.title();
+                    return ClassicEdition.featureLabel(feature, "title", feature.title());
                 })
                 .findFirst()
                 .orElse(state.key().windowType());

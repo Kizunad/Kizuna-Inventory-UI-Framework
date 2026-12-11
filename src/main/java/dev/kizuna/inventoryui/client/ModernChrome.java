@@ -10,12 +10,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 
 /** 展开窗的外框和窗口控制按钮；按钮绘制和点击都读取相同的动作矩形。 */
 final class ModernChrome {
     private static final int CONTROL_ICON_SIZE = 7;
     private static final int CONTROL_TEXTURE_SIZE = 28;
     private static final int UNTINTED = 0xFFFFFFFF;
+    private static final int OPAQUE = 0xFF000000;
     private static final String NAMESPACE = "kizuna_inventory_ui";
 
     enum Action { RESTORE, MINIMIZE, PIN, CLOSE }
@@ -95,8 +97,13 @@ final class ModernChrome {
             int mouseY) {
         // 阴影、底和边由 PanelFrame 画，和接入方自己摆的面板共用；这里接着画标题栏。颜色全部读主题令牌。
         int x = bounds.x(), y = bounds.y(), w = bounds.width(), h = bounds.height();
-        PanelFrame.modern(context, runtime, x, y, w, h);
         int header = Math.min(WINDOW_HEADER_HEIGHT, h);
+        int panel = runtime.color(EXPANDED_PANEL_TOP);
+        if (ARGB.alpha(panel) < ARGB.alpha(OPAQUE)) {
+            // 窗底半透明的主题（琉璃）先给标题栏垫一层不透明的同色底，背后背包的按钮不和标题、关闭叉叠在一起。
+            context.fill(x, y, x + w, y + header, ARGB.opaque(panel));
+        }
+        PanelFrame.modern(context, runtime, x, y, w, h);
         context.fillGradient(
                 x + 2,
                 y + 2,
