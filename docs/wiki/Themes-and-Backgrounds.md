@@ -56,7 +56,7 @@
 | `kiui:glass` | 琉璃 | 半透明深色面板、细亮边、青色标题短线；没有斜边和扩散阴影，窗下一条平投影 | 主题底色（透明） |
 | `kiui:ink_jade` | 墨玉 | 墨色面板、玉色强调、朱砂标题短线 | `kiui:night_meridian` 夜脉 |
 | `kiui:xuan_paper` | 宣纸 | 浅色纸底、墨字、朱砂强调、铜锈绿标题短线 | `kiui:scroll_paper` 残卷 |
-| `kiui:xuan_huang` | 玄黄 | 玄色暖底、赭石强调、铜色标题短线 | `kiui:alchemy_room` 丹房 |
+| `kiui:xuan_huang` | 暗金 | 玄色暖底、赭石强调、铜色标题短线 | `kiui:alchemy_room` 丹房 |
 | `kiui:dark` | 深色 | 原灰绿渐变、浅金强调 | `kiui:cosmos` 远空 |
 | `kiui:light` | 浅色 | 浅灰蓝面板、蓝色强调 | 主题底色 |
 
@@ -68,7 +68,7 @@
 
 ![宣纸主题与残卷背景](https://raw.githubusercontent.com/Kizunad/Kizuna-Inventory-UI-Framework/main/docs/media/theme-xuan-paper.png)
 
-![玄黄主题与丹房背景](https://raw.githubusercontent.com/Kizunad/Kizuna-Inventory-UI-Framework/main/docs/media/theme-xuan-huang.png)
+![暗金主题与丹房背景](https://raw.githubusercontent.com/Kizunad/Kizuna-Inventory-UI-Framework/main/docs/media/theme-xuan-huang.png)
 
 截图来自 Linux Xvfb 客户端，经外观菜单实际点击切换。窗口标题栏控制图标按主题文字色染色，
 宣纸与浅色主题保持清晰对比。`runSmoke` 覆盖主题切换、关闭保存、从磁盘重读及重开窗口，

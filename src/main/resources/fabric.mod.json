@@ -9,7 +9,7 @@
     "issues": "https://github.com/Kizunad/Kizuna-Inventory-UI-Framework/issues"
   },
   "icon": "assets/kizuna_inventory_ui/icon.png",
-  "description": "Displays inventory windows, equipment panels and HUD elements supplied by add-ons.\n在库存工作台中显示各附属提供的装备面板、窗口和状态提示。",
+  "description": "Displays inventory windows, equipment panels and HUD elements supplied by add-ons.\n在人物面板中显示各附属提供的装备面板、窗口和状态提示。",
   "authors": ["Kizunad"],
   "license": "MIT",
   "environment": "client",

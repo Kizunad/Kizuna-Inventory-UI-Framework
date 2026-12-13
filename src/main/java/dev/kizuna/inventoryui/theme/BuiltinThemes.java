@@ -286,7 +286,7 @@ public final class BuiltinThemes {
     public static final FrameworkCatalog.Theme XUAN_HUANG =
             new FrameworkCatalog.Theme(
                     "kiui:xuan_huang",
-                    "玄黄",
+                    "暗金",
                     Map.ofEntries(
                             entry(BACKGROUND, 0x00000000),
                             entry(PANEL, 0xFF241F1A),
