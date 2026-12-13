@@ -25,9 +25,9 @@
 
 Linux 无窗口环境用 `env -u DISPLAY -u WAYLAND_DISPLAY LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x960x24" ./gradlew runSmoke`：清掉 `DISPLAY`、`WAYLAND_DISPLAY` 并用 Mesa 软件渲染（llvmpipe），因为 26.2 客户端在 WSLg 有显示时会卡在 `glfwShowWindow`，Xvfb 下默认的 Mesa d3d12 驱动在退出时让 JVM 崩溃。演示检查通过后生成 `build/smoke/smoke-ok.txt` 和 `build/smoke/screenshots/workspace.png`。这是客户端模拟数据验收；真实 Fabric 通道验收另运行 `python3 scripts/wire_smoke.py`，详见[服务器通信](Server-Communication.md)。新增外框与背景截图为 `window-chrome.png`、`background-gallery.png`。
 
-尚无发布的 Maven 坐标。扩展开发暂时使用本地构建产物，例如在 Fabric Loom 项目中声明 `modImplementation files("libs/kizuna-inventory-ui-framework-0.1.0-SNAPSHOT.jar")`，同时声明上述运行依赖。使用消息生成类及 `ByteString` 时，还需 `compileOnly 'com.google.protobuf:protobuf-java:4.36.2'`；框架已内嵌该运行库，子 JAR 不要重复打包。客户端 UI JAR 只在客户端安装。专用服务器安装 `server/build/libs/kizuna-inventory-ui-framework-server-0.1.0-SNAPSHOT.jar` 与 Fabric API，无需 owo；业务服务端 JAR 通过[服务端模块入口](Server-Modules.md)注册，共用公共通道。其他语言服务端仍可使用 `protocolZip` 的协议源文件实现宿主。
+尚无发布的 Maven 坐标。扩展开发暂时使用本地构建产物，例如在 Fabric Loom 项目中声明 `modImplementation files("libs/kizuna-inventory-ui-framework-0.1.0-SNAPSHOT.jar")`，同时声明上述运行依赖。使用消息生成类及 `ByteString` 时，还需 `compileOnly 'com.google.protobuf:protobuf-java:4.36.2'`；框架已内嵌该运行库，子 JAR 不要重复打包。客户端 UI JAR 两端都装（`environment` 是 `*`）：它的 Mixin 全是客户端的，入口也只有客户端入口，装在专用服务器上加载后什么也不做，只是让 `depends` 里写了 `kizuna_inventory_ui` 的两端模组在服务器上也能起来。专用服务器安装这个 JAR、`server/build/libs/kizuna-inventory-ui-framework-server-0.1.0-SNAPSHOT.jar`、Fabric API 和 owo-lib；业务服务端 JAR 通过[服务端模块入口](Server-Modules.md)注册，共用公共通道。其他语言服务端仍可使用 `protocolZip` 的协议源文件实现宿主。
 
-当前源码将逻辑服务器路由放在独立 common JAR。客户端必须同时安装上述客户端与 server JAR；专服只安装 server JAR。业务逻辑也应由 common 产物登记 `kizuna_inventory_ui_server` 入口，供单机整合服与专服共用。客户端不再复制服务端源码或注册第二个路由入口。旧同名 SNAPSHOT 的装配不同，升级时须重建配套产物。
+当前源码将逻辑服务器路由放在独立 common JAR。客户端和专服都同时安装上述客户端与 server JAR。业务逻辑也应由 common 产物登记 `kizuna_inventory_ui_server` 入口，供单机整合服与专服共用。客户端不再复制服务端源码或注册第二个路由入口。旧同名 SNAPSHOT 的装配不同，升级时须重建配套产物。
 
 ## 最小接入流程
 

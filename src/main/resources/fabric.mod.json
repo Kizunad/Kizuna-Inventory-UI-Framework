@@ -12,7 +12,7 @@
   "description": "Displays inventory windows, equipment panels and HUD elements supplied by add-ons.\n在人物面板中显示各附属提供的装备面板、窗口和状态提示。",
   "authors": ["Kizunad"],
   "license": "MIT",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
     "client": ["dev.kizuna.inventoryui.client.InventoryUiClient"]
   },
