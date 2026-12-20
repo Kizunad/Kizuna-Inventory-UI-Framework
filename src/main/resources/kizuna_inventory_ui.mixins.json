@@ -6,7 +6,10 @@
     "ContainerPointerMixin",
     "ContainerScreenAccess",
     "EffectsInInventoryMixin",
-    "InGameHudMixin"
+    "GuiExtractorAccess",
+    "InGameHudMixin",
+    "PoseStackAccess",
+    "ScissorStackAccess"
   ],
   "injectors": {
     "defaultRequire": 1

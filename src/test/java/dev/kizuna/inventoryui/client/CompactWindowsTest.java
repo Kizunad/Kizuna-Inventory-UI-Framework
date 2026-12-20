@@ -166,6 +166,19 @@ class CompactWindowsTest implements ClientModule, CompactProvider, RestoreBindin
     }
 
     @Test
+    void brokenDrawingKeepsTheLockWithoutReopening() {
+        joinPinned();
+        receipts.getFirst().accept(RestoreStatus.LIVE);
+        var broken = runtime.workspace().windowBar().getFirst();
+        runtime.modern().drawFailed(broken);
+        assertTrue(broken.closed());
+        assertTrue(compact.placements.get(FEATURE).pinned());
+        compact.tick(1);
+        assertTrue(runtime.workspace().windowBar().isEmpty());
+        assertTrue(runtime.restoreRetryable(FEATURE));
+    }
+
+    @Test
     void failureAndTimeoutReleaseScopeAndRetryOnce() {
         joinPinned();
         receipts.getFirst().accept(RestoreStatus.DENIED);

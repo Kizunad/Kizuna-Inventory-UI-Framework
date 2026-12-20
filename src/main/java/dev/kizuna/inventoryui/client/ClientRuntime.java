@@ -75,6 +75,7 @@ public final class ClientRuntime {
     private Screen activeHost;
     private Screen embeddedShell;
     private Screen embeddedOwner;
+    private WindowDrawGuard drawGuard = WindowDrawGuard.standard();
 
     /** 在宿主完成布局后绑定；同一屏幕 resize 只更新视口。 */
     public WindowLayer attach(Screen host, UiWindowManager.Rect viewport) {
@@ -787,7 +788,31 @@ public final class ClientRuntime {
             int mouseX,
             int mouseY,
             float delta) {
-        edition.renderWindow(context, state, bounds, controls, mouseX, mouseY, delta);
+        guarded(context, state,
+                () -> edition.renderWindow(context, state, bounds, controls, mouseX, mouseY, delta));
+    }
+
+    /** 窗口和小窗都从这里画；正式包里画错的那一个随即关掉，其余窗口照常。 */
+    void guarded(GuiGraphicsExtractor context, UiWindowManager.WindowState state, Runnable body) {
+        var mark = DrawMark.of(context);
+        String window = state.key().windowType();
+        if (!drawGuard.run(window, body)) {
+            mark.rewind();
+            // 坏窗口的清理回调也可能出错，同样不能抛进绘制；正拖着它的输入一并作废。
+            drawGuard.run(window, () -> {
+                if (activeLayer != null) {
+                    activeLayer.cancelInput();
+                }
+                edition.drawFailed(state);
+            });
+        }
+    }
+
+    /** 测试换成正式包的行为，返回原来那个供还原。 */
+    WindowDrawGuard drawGuard(WindowDrawGuard next) {
+        var previous = drawGuard;
+        drawGuard = Objects.requireNonNull(next);
+        return previous;
     }
 
     public void renderHuds(GuiGraphicsExtractor context, int width, int height, float delta) {

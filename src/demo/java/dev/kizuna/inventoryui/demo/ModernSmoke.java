@@ -1,10 +1,13 @@
 package dev.kizuna.inventoryui.demo;
 
 import dev.kizuna.inventoryui.client.ClientRuntime;
+import dev.kizuna.inventoryui.client.DrawFaultProbe;
 import dev.kizuna.inventoryui.client.InventoryUiClient;
 import dev.kizuna.inventoryui.window.UiWindowManager.Rect;
 import dev.kizuna.inventoryui.window.UiWindowManager.WindowState;
 import dev.kizuna.inventoryui.workspace.UiVersion;
+import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -14,7 +17,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.lwjgl.glfw.GLFW;
 
-/** 新版界面的演示冒烟：琉璃窗口、收成小窗并拖到别处、上锁，再和旧版来回切换，核对两边的布局都还在。 */
+/** 新版界面的演示冒烟：琉璃窗口、收成小窗并拖到别处、上锁，和旧版来回切换，最后让一个窗口画错，核对只关了它。 */
 final class ModernSmoke {
     private static final String OK = "KIUI_MODERN_SMOKE_OK";
     private static final String INVENTORY = "demo:inventory";
@@ -32,7 +35,10 @@ final class ModernSmoke {
     private static final int COMPACT_DRAG_X = 420;
     private static final int COMPACT_DRAG_Y = 250;
 
-    private enum Stage { PREPARE, OPEN, COMPACT, TO_CLASSIC, TO_MODERN, DONE }
+    private enum Stage { PREPARE, OPEN, COMPACT, TO_CLASSIC, TO_MODERN, BREAK, FAULT, SURVIVE, DONE }
+
+    /** 窗口画错的三条路：新版展开窗、新版小窗、旧版窗口。 */
+    private enum Broken { MODERN_WINDOW, MODERN_COMPACT, CLASSIC_WINDOW }
 
     private Stage stage = Stage.PREPARE;
     private int ticks;
@@ -42,6 +48,10 @@ final class ModernSmoke {
     private Rect modernBounds;
     private Rect classicBounds;
     private Rect compactBounds;
+    private int broken;
+    private DrawFaultProbe probe;
+    private WindowState faulty;
+    private WindowState healthy;
 
     static void register() {
         var smoke = new ModernSmoke();
@@ -66,6 +76,9 @@ final class ModernSmoke {
             case COMPACT -> compact(client, runtime);
             case TO_CLASSIC -> toClassic(client, runtime);
             case TO_MODERN -> toModern(client, runtime);
+            case BREAK -> breakWindow(runtime);
+            case FAULT -> fault();
+            case SURVIVE -> survive(client, runtime);
             default -> { }
         }
     }
@@ -155,6 +168,53 @@ final class ModernSmoke {
         round++;
         if (round < SWITCH_ROUNDS) {
             next(Stage.TO_CLASSIC);
+            return;
+        }
+        next(Stage.BREAK);
+    }
+
+    private void breakWindow(ClientRuntime runtime) {
+        var target = Broken.values()[broken];
+        runtime.uiVersion(target == Broken.CLASSIC_WINDOW ? UiVersion.CLASSIC : UiVersion.MODERN);
+        for (var state : List.copyOf(runtime.workspace().windowBar())) {
+            runtime.workspace().windows().close(state.key());
+        }
+        probe = new DrawFaultProbe(runtime);
+        faulty = runtime.open(STATUS, null);
+        if (target == Broken.MODERN_COMPACT) {
+            require(runtime.workspace().windows().minimize(faulty.key()), "画错用例的窗口收不成小窗");
+        } else {
+            probe.breakWindow(faulty);
+        }
+        // 正常窗口后开、后画，坏窗口漏出来的变换和裁剪会先落到它头上。
+        healthy = runtime.open(INVENTORY, null);
+        probe.watch(healthy);
+        next(Stage.FAULT);
+    }
+
+    private void fault() {
+        require(!faulty.closed() && probe.warnings().isEmpty(), "还没出错窗口就关了");
+        probe.arm();
+        if (Broken.values()[broken] == Broken.MODERN_COMPACT) {
+            DemoModule.summaryProbe = probe::leak;
+        }
+        next(Stage.SURVIVE);
+    }
+
+    private void survive(Minecraft client, ClientRuntime runtime) {
+        var target = Broken.values()[broken];
+        DemoModule.summaryProbe = graphics -> { };
+        require(faulty.closed(), target + "：画错的窗口没有关");
+        require(!healthy.closed(), target + "：连累了别的窗口");
+        require(probe.warnings().size() == 1, target + "：警告应当只有一次 " + probe.warnings());
+        require(probe.laterWindowIntact(), target + "：后画的窗口在出错那一帧错位或没画出来");
+        capture(client, "fault-" + target.name().toLowerCase(Locale.ROOT) + ".png");
+        require(!runtime.open(STATUS, null).closed(), target + "：关掉以后打不开了");
+        probe.restore();
+        System.out.println("KIUI_DRAW_FAULT_OK " + target);
+        broken++;
+        if (broken < Broken.values().length) {
+            next(Stage.BREAK);
             return;
         }
         System.out.println(OK);

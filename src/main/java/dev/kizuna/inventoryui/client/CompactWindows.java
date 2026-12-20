@@ -236,6 +236,16 @@ final class CompactWindows {
         }
     }
 
+    /** 能后台恢复的窗口画错时按恢复失败处理：保留玩家的锁，又不会每刻重开；返回 false 表示不归这里管。 */
+    boolean drawFailed(WindowState state) {
+        var entry = entries.get(state);
+        if (entry == null || !bindings.containsKey(entry.feature)) {
+            return false;
+        }
+        fail(entry.feature, entry, RestoreReadiness.READY);
+        return true;
+    }
+
     void retry(String id) {
         failed.remove(id);
         waiting.remove(id);

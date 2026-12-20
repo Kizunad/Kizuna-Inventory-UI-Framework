@@ -229,7 +229,15 @@ final class ModernEdition extends UiEdition {
     void renderHudWindows(GuiGraphicsExtractor context, int width, int height, float delta) {
         for (var projection : hudFrame) {
             context.nextStratum();
-            compact.draw(context, projection.state(), projection.bounds(), delta);
+            runtime.guarded(context, projection.state(),
+                    () -> compact.draw(context, projection.state(), projection.bounds(), delta));
+        }
+    }
+
+    @Override
+    void drawFailed(WindowState state) {
+        if (!compact.drawFailed(state)) {
+            super.drawFailed(state);
         }
     }
 

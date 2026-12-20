@@ -168,7 +168,10 @@ public final class ModernWindowLayer extends WindowLayer {
                 if (state.minimized()) {
                     var screen = onScreen(bounds);
                     g.nextStratum();
-                    compact.draw(g, state, screen, delta);
+                    runtime.guarded(g, state, () -> compact.draw(g, state, screen, delta));
+                    if (state.closed()) {
+                        continue;
+                    }
                     if (hover || state == compactDrag) {
                         // 透明小窗只在指着或拖着时显出范围。
                         compact.outline(g, screen);

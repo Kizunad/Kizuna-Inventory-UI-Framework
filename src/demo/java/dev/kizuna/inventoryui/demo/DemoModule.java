@@ -44,6 +44,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 /** 模拟权威状态只存在于示例子 JAR；生产框架没有演示物品或业务依赖。 */
@@ -507,6 +508,9 @@ public final class DemoModule implements ClientModule {
         lastResult = "连接已清理";
     }
 
+    /** 冒烟借它让摘要画错；平时什么也不做。 */
+    static Consumer<GuiGraphicsExtractor> summaryProbe = graphics -> { };
+
     /** 共享状态窗口的小窗摘要：和展开窗同一行状态文字。 */
     private final class StatusSummary implements CompactProvider {
         private static final int WIDTH = 132;
@@ -520,6 +524,7 @@ public final class DemoModule implements ClientModule {
         @Override
         public void draw(GuiGraphicsExtractor graphics, UiWindowManager.WindowState window, String variant,
                 float delta) {
+            summaryProbe.accept(graphics);
             int color = InventoryUiClient.runtime().color(ThemeTokens.TEXT);
             graphics.text(Minecraft.getInstance().font, status(), 0, 1, color, true /* shadow */);
         }

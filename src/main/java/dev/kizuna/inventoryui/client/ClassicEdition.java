@@ -162,7 +162,7 @@ final class ClassicEdition extends UiEdition {
                                     Math.max(0, Math.min(source.y(), height - h)),
                                     w,
                                     h);
-                    renderWindow(context, state, bounds, false, -1, -1, delta);
+                    runtime.renderWindow(context, state, bounds, false, -1, -1, delta);
                 }
             }
         }

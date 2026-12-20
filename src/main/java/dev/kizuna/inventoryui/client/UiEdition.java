@@ -86,6 +86,11 @@ abstract class UiEdition {
             int mouseY,
             float delta);
 
+    /** 这个窗口画错了，只关它；之后玩家可以重新打开。 */
+    void drawFailed(WindowState state) {
+        runtime.workspace().windows().close(state.key());
+    }
+
     /** 游戏画面里属于窗口的部分：旧版是锁住的整窗，新版是锁住的小窗。 */
     abstract void renderHudWindows(GuiGraphicsExtractor context, int width, int height, float delta);
 

@@ -67,6 +67,8 @@
 
 窗口工厂签名为 `Component create(ClientRuntime runtime, UiWindowManager.WindowState state)`，返回独立的 owo 组件树。订阅用 `state.scope().addCleanup(subscription::close)` 清理，或使用 `UiStateBinder.bind(...)`。每个窗口实例只建一次组件树，最小化或关闭工作台保留窗口；明确关窗和断线释放 scope 与渲染资源。
 
+窗口内容或小窗摘要绘制时抛出 `RuntimeException`，开发和测试环境照抛；正式包只关掉出错的那个窗口，其余窗口照常，同一处错误在日志里警告一次，玩家可以重新打开。这只是兜底，模块仍应自己处理放不下、数据缺失等可预见的情况。
+
 扩展回调均在客户端线程运行；回调异常不会被当成成功忽略。模块收到 `connected(runtime)` 与 `disconnected(runtime)` 后管理自身状态；网络能力协商成功后收到 `protocolReady(runtime)`，应在这里申请初始状态。消息通过 `bindings.message(...)` 注册，详情见通信页。完整可编译示例见仓库 `src/demo/java/dev/kizuna/inventoryui/demo/DemoModule.java`。
 
 ## 生命周期
