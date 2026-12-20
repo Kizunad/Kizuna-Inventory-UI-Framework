@@ -179,6 +179,8 @@
 
 新版展开窗可以用 `ClientBindings.windowMenu(windowType, actions)` 登记右键菜单：在这个窗口的标题栏或正文按右键时现取一遍 `ItemAction`，空表不弹；登记后这个窗口的右键不再交给窗口内容。菜单跟着窗口，窗口关掉或收小就失效。`ItemContextMenu.row(actionId, width, height)` 查某一项现在的屏幕矩形（验收点击用）。旧版界面不读这项登记。
 
+窗口里有不想被后开的窗盖住的地方（例如底部操作按钮、画布上自绘的开关）时，在 `registerModern` 里用 `ClientBindings.keepClear(windowType, () -> List.of(屏幕矩形…))` 登记。后开的窗自动落位时先保住旧窗的标题，再避开这些控件，必要时把自己收短，但不低于声明的最小高；实在放不下就压得最少。矩形每次落位现取（取之前已按当前外框排好这个窗），宽或高为 0 的不算。只影响自动位置，玩家拖过或存下的位置照旧；旧版界面不读这项登记。
+
 持久锁需用 `ClientBindings.restore(featureId, binding)` 登记单例及只读数据源。`readiness()` 检查本连接的玩家、业务通道、数据和权限。`observe(state, status)` 为新请求登记 scope 清理，只在收到匹配请求的首份权威快照后回报 LIVE。手动开窗和自动恢复共用观察；恢复时不创建展开组件，不调用 featureOpened。等待或拒绝时小窗不显示数字。模块可在数据变化时调用 `recheckRestores()`；失败可从功能入口重试。按对象开的窗只能锁在本次连接。
 
 同一窗口形态变化保留 key、scope 和展开矩形。关宿主只解绑定，游戏仅绘制就绪的锁窗摘要；显式关窗撤销固定意图。配置 v2 的 compact 按功能保存 pinned、position、corner、dx、dy、scale、backdropAlpha、variantId。v1 的 pinnedWindows 只在唯一可恢复单例登记后迁移，未消费的类型留给后续加载。

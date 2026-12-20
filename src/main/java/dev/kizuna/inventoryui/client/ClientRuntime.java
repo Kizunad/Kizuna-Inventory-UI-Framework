@@ -348,6 +348,7 @@ public final class ClientRuntime {
             modern.compact.slots.putAll(bindings.summarySlots);
             modern.compact.bindings.putAll(bindings.observers);
             modern.windowMenus.putAll(bindings.windowMenus);
+            modern.keepClear.putAll(bindings.keepClear);
             modern.entries.putAll(bindings.entries);
         }
         modern.compact.validate();

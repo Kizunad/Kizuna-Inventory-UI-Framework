@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -31,6 +32,7 @@ import net.minecraft.locale.Language;
 final class ModernEdition extends UiEdition {
     final CompactWindows compact;
     final Map<String, Function<WindowState, List<ItemAction>>> windowMenus = new LinkedHashMap<>();
+    final Map<String, Supplier<List<Rect>>> keepClear = new LinkedHashMap<>();
     final Map<String, EntryIcon> entries = new LinkedHashMap<>();
     private final Set<String> migratedPins = new LinkedHashSet<>();
     private IconStyle icons = IconStyle.DEFAULT;
@@ -50,6 +52,7 @@ final class ModernEdition extends UiEdition {
     private Rect place(WindowState window, Rect preferred, Rect frame) {
         // 收小和展开的窗口使用各自真正绘制的矩形，不把当前窗口当成自己的障碍。
         var obstacles = new ArrayList<Rect>();
+        var controls = new ArrayList<Rect>();
         var compactBounds = compact.workspaceLayout(frame);
         for (var other : workspace.windowBar()) {
             if (other == window) {
@@ -58,12 +61,25 @@ final class ModernEdition extends UiEdition {
             Rect bounds = other.bounds();
             if (other.minimized()) {
                 bounds = compactBounds.get(other);
+            } else {
+                controls.addAll(keepClear(other));
             }
             if (bounds != null) {
                 obstacles.add(bounds);
             }
         }
-        return ModernWindowPlacement.place(preferred, window.definition().minimumHeight(), frame, obstacles);
+        return ModernWindowPlacement.place(preferred, window.definition().minimumHeight(), frame, obstacles, controls);
+    }
+
+    private List<Rect> keepClear(WindowState window) {
+        // 视图还没建好或控件没挂上时没有矩形可让；先按当前外框排一次，视口刚变时不会读到旧坐标。
+        var areas = keepClear.get(window.key().windowType());
+        var view = runtime.view(window.key());
+        if (areas == null || view == null) {
+            return List.of();
+        }
+        view.layout(window.bounds());
+        return areas.get().stream().filter(area -> area.width() > 0 && area.height() > 0).toList();
     }
 
     @Override

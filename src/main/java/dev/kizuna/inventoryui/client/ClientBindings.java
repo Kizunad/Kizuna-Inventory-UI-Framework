@@ -6,6 +6,7 @@ import dev.kizuna.inventoryui.inventory.InventorySnapshot;
 import dev.kizuna.inventoryui.protocol.UiWire;
 import dev.kizuna.inventoryui.registry.FrameworkCatalog;
 import dev.kizuna.inventoryui.window.UiWindowManager;
+import dev.kizuna.inventoryui.window.UiWindowManager.Rect;
 
 import io.wispforest.owo.ui.core.UIComponent;
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
@@ -37,6 +39,7 @@ public final class ClientBindings {
     final Map<String, CompactSlot> summarySlots = new LinkedHashMap<>();
     final Map<String, RestoreBinding> observers = new LinkedHashMap<>();
     final Map<String, Function<UiWindowManager.WindowState, List<ItemAction>>> windowMenus = new LinkedHashMap<>();
+    final Map<String, Supplier<List<Rect>>> keepClear = new LinkedHashMap<>();
     final Map<String, EntryIcon> entries = new LinkedHashMap<>();
 
     /**
@@ -55,6 +58,15 @@ public final class ClientBindings {
     /** 新版展开窗的右键菜单：在窗口里按右键时现取一遍动作，空表不弹；登记后右键不再交给窗口内容。 */
     public void windowMenu(String windowType, Function<UiWindowManager.WindowState, List<ItemAction>> actions) {
         add(windowType, FrameworkCatalog.Window.class, windowMenus, actions);
+    }
+
+    /**
+     * 新版展开窗里别的窗口自动落位时尽量别压住的地方（屏幕坐标），例如底部操作按钮、画布上自绘的开关。
+     * 每次落位先排好本窗再现取，返回空表就不让。
+     * 只影响自动位置，玩家拖过或存下的位置照旧；旧版界面不读这项。
+     */
+    public void keepClear(String windowType, Supplier<List<Rect>> areas) {
+        add(windowType, FrameworkCatalog.Window.class, keepClear, areas);
     }
 
     public void compact(String windowType, CompactProvider provider) {

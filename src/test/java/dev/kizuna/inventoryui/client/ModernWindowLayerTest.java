@@ -208,9 +208,39 @@ class ModernWindowLayerTest {
     void crowdedViewportExposesBothTitleBars() {
         // 两个满宽窗口没有并排空间；后开的窗可缩短，但要留出前一扇窗的完整标题。
         var frame = new Rect(0, 28, 320, 152);
-        Rect placed = ModernWindowPlacement.place(frame, 120, frame, List.of(frame));
+        Rect placed = ModernWindowPlacement.place(frame, 120, frame, List.of(frame), List.of());
         assertEquals(frame.y() + ModernMetrics.WINDOW_HEADER_HEIGHT, placed.y());
         assertEquals(frame.y() + frame.height(), placed.y() + placed.height());
+    }
+
+    @Test
+    void laterWindowLeavesRegisteredControlsReachable() {
+        // 经脉窗口开着时再开操作窗口：底部一排按钮要整排露出来，放不下整高时收短但不低于最小高。
+        int minimum = 230;
+        var controls = List.of(new Rect(252, 425, 222, 58));
+        var wide = new Rect(0, 28, 720, 472);
+        var main = new Rect(80, 38, 560, 450);
+        var preferred = new Rect(215, 38, 290, 365);
+        assertTrue(covers(ModernWindowPlacement.place(preferred, minimum, wide, List.of(main), List.of()),
+                controls), "这组数没有登记时本来就不压按钮，测不出东西");
+        var clear = ModernWindowPlacement.place(preferred, minimum, wide, List.of(main), controls);
+        assertFalse(covers(clear, controls), "压住了按钮 " + clear);
+        assertEquals(preferred.height(), clear.height());
+
+        var small = new Rect(0, 28, 640, 332);
+        var row = List.of(new Rect(209, 286, 222, 58));
+        var shorter = ModernWindowPlacement.place(new Rect(175, 38, 290, 314), minimum, small,
+                List.of(new Rect(40, 38, 560, 314)), row);
+        assertFalse(covers(shorter, row), "压住了按钮 " + shorter);
+        assertTrue(shorter.height() >= minimum && shorter.y() >= small.y(), "收得太短或出了屏幕 " + shorter);
+    }
+
+    private static boolean covers(Rect window, List<Rect> controls) {
+        // 有一个控件和窗口相交就算压住。
+        return controls.stream().anyMatch(control -> window.x() < control.x() + control.width()
+                && control.x() < window.x() + window.width()
+                && window.y() < control.y() + control.height()
+                && control.y() < window.y() + window.height());
     }
 
     @Test
