@@ -208,9 +208,33 @@ class ModernWindowLayerTest {
     void crowdedViewportExposesBothTitleBars() {
         // 两个满宽窗口没有并排空间；后开的窗可缩短，但要留出前一扇窗的完整标题。
         var frame = new Rect(0, 28, 320, 152);
-        Rect placed = ModernWindowPlacement.place(frame, frame, List.of(frame));
+        Rect placed = ModernWindowPlacement.place(frame, 120, frame, List.of(frame));
         assertEquals(frame.y() + ModernMetrics.WINDOW_HEADER_HEIGHT, placed.y());
         assertEquals(frame.y() + frame.height(), placed.y() + placed.height());
+    }
+
+    @Test
+    void laterWindowNeverShrinksBelowItsMinimumHeight() {
+        // 铜钱交易窗（548×252，最小高 206）后开，下方已有一扇窗：曾被压成 76 高，正文画不开。
+        var windows = runtime.workspace().windows();
+        windows.close(front.key());
+        windows.close(back.key());
+        int floor = ModernMetrics.TOOLBAR_HEIGHT;
+        windows.resizeViewport(640, 360, floor);
+        open("below", new Rect(46, 270, 548, 80));
+        var counter = new UiWindowDefinition("test:counter", "test:panel", 218, 206, 548, 252, WINDOW.capabilities());
+        var key = windows.key(counter.windowType(), "counter");
+        var state = windows.openOrFocus(counter, key, null);
+        assertTrue(state.automaticBounds());
+        for (int top = floor; top + 80 <= 360; top++) {
+            windows.close(windows.key(WINDOW.windowType(), "below"));
+            open("below", new Rect(46, top, 548, 80));
+            windows.restorePreferredBounds(key);
+            var bounds = state.bounds();
+            assertTrue(bounds.width() >= counter.minimumWidth() && bounds.height() >= counter.minimumHeight(),
+                    "旧窗在 y=" + top + " 时交易窗被压成 " + bounds);
+            assertTrue(bounds.y() >= floor && bounds.y() + bounds.height() <= 360, "交易窗出了屏幕 " + bounds);
+        }
     }
 
     private WindowKey top() {

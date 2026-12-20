@@ -12,7 +12,8 @@ final class ModernWindowPlacement {
 
     private ModernWindowPlacement() {}
 
-    static Rect place(Rect preferred, Rect frame, List<Rect> obstacles) {
+    /** 落点不会比 minimumHeight 矮；首选外框本来就更矮时（屏幕放不下最小高），以首选外框为准。 */
+    static Rect place(Rect preferred, int minimumHeight, Rect frame, List<Rect> obstacles) {
         // 窄屏上把第一个窄窗靠边，给下一个窗留下连续空间。
         int width = preferred.width();
         int left = preferred.x();
@@ -40,11 +41,12 @@ final class ModernWindowPlacement {
             ys.add(obstacle.y() - origin.height());
             ys.add(obstacle.y() + WINDOW_HEADER_HEIGHT);
         }
-        return closest(origin, frame, obstacles, xs, ys);
+        return closest(origin, minimumHeight, frame, obstacles, xs, ys);
     }
 
-    private static Rect closest(Rect origin, Rect frame, List<Rect> obstacles,
+    private static Rect closest(Rect origin, int minimumHeight, Rect frame, List<Rect> obstacles,
                                 Iterable<Integer> xs, Iterable<Integer> ys) {
+        int shortest = Math.max(WINDOW_HEADER_HEIGHT, minimumHeight);
         Rect best = origin;
         Score score = score(origin, origin, obstacles);
         int right = frame.width() - origin.width();
@@ -59,8 +61,9 @@ final class ModernWindowPlacement {
                     best = full;
                     score = candidate;
                 }
-                // 整窗放不下且会挡标题时，可在旧标题下缩短正文，保留两个拖动入口。
-                if (y > top && bottom - y >= WINDOW_HEADER_HEIGHT
+                // 整窗放不下且会挡标题时，可在旧标题下缩短正文，保留两个拖动入口；
+                // 缩到最小高以下正文就摆不开了，那时宁可整窗盖在旧窗上面。
+                if (y > top && bottom - y >= shortest
                         && (score.headerOverlap() > 0 || score.lostHeight() > 0)) {
                     Rect shorter = new Rect(left, y, origin.width(), bottom - y);
                     Score clipped = score(shorter, origin, obstacles);

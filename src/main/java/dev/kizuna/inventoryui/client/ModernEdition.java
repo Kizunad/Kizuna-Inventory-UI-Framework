@@ -63,7 +63,7 @@ final class ModernEdition extends UiEdition {
                 obstacles.add(bounds);
             }
         }
-        return ModernWindowPlacement.place(preferred, frame, obstacles);
+        return ModernWindowPlacement.place(preferred, window.definition().minimumHeight(), frame, obstacles);
     }
 
     @Override
